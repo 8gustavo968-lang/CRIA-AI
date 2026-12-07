@@ -1,12 +1,15 @@
 window.CRIA_PATCH_UI = function(html) {
   try {
-    if (html.indexOf('CRIA_UI_RED_V2') >= 0) return html;
+    // always strip leaked comment (even on re-entry)
+    html = html.replace(/\/\*\s*CRIA_JARVIS_PANEL\s*\*\//g, '');
+    html = html.replace(/\/conectar[^\n]*/gi, '');
 
-    html = html.replace('<title>Cria</title>', '<title>Cria</title><!-- CRIA_UI_RED_V2 -->');
-    // remove old marker so re-patch works if needed
+    if (html.indexOf('CRIA_UI_RED_V3') >= 0) return html;
+
+    html = html.replace('<title>Cria</title>', '<title>Cria</title><!-- CRIA_UI_RED_V3 -->');
     html = html.replace('<!-- CRIA_UI_DARK_V1 -->', '');
+    html = html.replace('<!-- CRIA_UI_RED_V2 -->', '');
 
-    // Dark red / black minimalist palette
     var map = [
       ['#0F1320', '#0a0a0c'],
       ['#0f1320', '#0a0a0c'],
@@ -21,7 +24,6 @@ window.CRIA_PATCH_UI = function(html) {
       ['#EDEFF5', '#f2f2f4'],
       ['#9AA3B8', '#9a9aa8'],
       ['#6E7690', '#6e6e7a'],
-      // yellow -> red accents
       ['#F2B705', '#e63946'],
       ['#f0c014', '#e63946'],
       ['#e8a800', '#c1121f'],
@@ -66,12 +68,6 @@ window.CRIA_PATCH_UI = function(html) {
       /input:\s*\{\s*flex:\s*1,\s*background:\s*"[^"]+",\s*border:\s*"1px solid [^"]+",\s*borderRadius:\s*"[^"]+",\s*padding:\s*"[^"]+",\s*color:\s*"[^"]+",\s*fontSize:\s*"[^"]+",\s*fontFamily:\s*"[^"]+",\s*outline:\s*"none"\s*\}/,
       'input: { flex: 1, background: "#121216", border: "1px solid #26262f", borderRadius: "14px", padding: "12px 14px", color: "#f2f2f4", fontSize: "15px", fontFamily: "\'Inter\', system-ui, sans-serif", outline: "none" }'
     );
-
-    // remove any leftover /conectar handlers / text
-    html = html.replace(/\/conectar[^\n]*/gi, '');
-    // hide visible jarvis comment if it leaked as text node
-    html = html.replace(/\s*\/\*\s*CRIA_JARVIS_PANEL\s*\*\/\s*/g, '');
-    html = html.replace(/>\s*\/\*\s*CRIA_JARVIS_PANEL\s*\*\/\s*</g, '><');
   } catch (e) {
     console.warn('CRIA_PATCH_UI error', e);
   }
