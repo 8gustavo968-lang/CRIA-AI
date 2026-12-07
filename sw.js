@@ -1,4 +1,4 @@
-const CACHE = "cria-shell-v150";
+const CACHE = "cria-shell-v151";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.svg", "./icon-512.svg"];
 
 self.addEventListener("install", (e) => {
