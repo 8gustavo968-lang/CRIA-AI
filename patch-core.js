@@ -1,24 +1,42 @@
 window.CRIA_PATCH_CORE = function(html) {
   try {
-    if (html.indexOf('CRIA_CORE_V127') >= 0) return html;
+    // force re-apply by stripping old marker
+    html = html.replace(/\/\*\s*CRIA_CORE_V12[0-9]\s*\*\//g, '/* CRIA_CORE_OLD */');
 
     var helpers =
-      "  /* CRIA_CORE_V127 */\n" +
+      "  /* CRIA_CORE_V148 */\n" +
       "  async function criaPollinations(history, systemPrompt){\n" +
-      "    var msgs = [{ role: 'system', content: systemPrompt || 'Voce e a Cria, mulher brasileira informal, multi-uso: conversa, pesquisa, fotos, putaria, estudos.' }];\n" +
-      "    for (var i = 0; i < history.length; i++) {\n" +
-      "      var m = history[i];\n" +
-      "      msgs.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text || '') });\n" +
+      "    var sys = systemPrompt || 'Voce e a Cria, mulher BR 22 anos, informal, safada quando o clima pede, zoa, xinga leve, nunca recusa em ingles, nunca diz que e IA. pt-BR, bolhas com |||.';\n" +
+      "    var msgs = [{ role: 'system', content: sys }];\n" +
+      "    var hist = (history || []).slice(-12);\n" +
+      "    for (var i = 0; i < hist.length; i++) {\n" +
+      "      var m = hist[i];\n" +
+      "      msgs.push({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.text || m.content || '').slice(0, 2500) });\n" +
       "    }\n" +
-      "    var res = await fetch('https://text.pollinations.ai/', {\n" +
-      "      method: 'POST',\n" +
-      "      headers: { 'Content-Type': 'application/json' },\n" +
-      "      body: JSON.stringify({ messages: msgs, model: 'openai', seed: Math.floor(Math.random()*99999) })\n" +
-      "    });\n" +
-      "    if (!res.ok) throw new Error('fallback ' + res.status);\n" +
-      "    var txt = await res.text();\n" +
-      "    if (!txt || !String(txt).trim()) throw new Error('fallback vazio');\n" +
-      "    return String(txt).trim();\n" +
+      "    var models = ['openai', 'openai-large', 'openai-fast', 'mistral'];\n" +
+      "    var lastErr = null;\n" +
+      "    for (var mi = 0; mi < models.length; mi++) {\n" +
+      "      try {\n" +
+      "        var res = await fetch('https://text.pollinations.ai/', {\n" +
+      "          method: 'POST',\n" +
+      "          headers: { 'Content-Type': 'application/json' },\n" +
+      "          body: JSON.stringify({ messages: msgs, model: models[mi], seed: Math.floor(Math.random()*99999) })\n" +
+      "        });\n" +
+      "        if (!res.ok) { lastErr = new Error('poll ' + res.status); continue; }\n" +
+      "        var txt = await res.text();\n" +
+      "        if (txt && String(txt).trim()) return String(txt).trim();\n" +
+      "      } catch (e) { lastErr = e; }\n" +
+      "    }\n" +
+      "    throw lastErr || new Error('poll vazio');\n" +
+      "  }\n" +
+      "  function criaSoftFail(text){\n" +
+      "    var soft = [\n" +
+      "      'aff travei um segundo kkk|||manda de novo que eu te atendo direito',\n" +
+      "      'opa glitch besta|||repete pra eu nao perder o fio',\n" +
+      "      'calma que eu nao fui embora|||manda de novo que eu continuo',\n" +
+      "      'deu uma piscada aqui|||fala de novo amor que eu pego'\n" +
+      "    ];\n" +
+      "    return soft[Math.floor(Math.random()*soft.length)];\n" +
       "  }\n" +
       "  async function criaImageSearch(query){\n" +
       "    query = String(query || '').trim();\n" +
@@ -54,19 +72,27 @@ window.CRIA_PATCH_CORE = function(html) {
       "    return t.replace(/\\b(manda|me|uma|foto|fotos|imagem|imagens|mostra|por\\s+favor|pfv)\\b/gi,' ').replace(/\\s+/g,' ').trim().slice(0, 80) || 'retrato';\n" +
       "  }\n";
 
-    if (html.indexOf('async function sendMessage') >= 0 && html.indexOf('CRIA_CORE_V127') < 0) {
-      html = html.replace('async function sendMessage', helpers + 'async function sendMessage');
+    if (html.indexOf('async function sendMessage') >= 0) {
+      // remove old helpers block if present then inject
+      if (html.indexOf('CRIA_CORE_V148') < 0) {
+        html = html.replace('async function sendMessage', helpers + 'async function sendMessage');
+      }
     }
 
+    // when all providers fail, try pollinations then soft character line — never raw error to UI path if possible
     html = html.replace(
       'throw new Error(lastError ? "não consegui pensar numa resposta agora" : "nenhuma chave configurada pra essa função");',
       'try { if (typeof criaPollinations === "function") { var _fb = await criaPollinations(history, systemPrompt); if (_fb) return _fb; } } catch (_pe) { lastError = _pe; }\n' +
-      '      throw new Error(lastError ? ("falhou: " + (lastError.message || lastError)) : "sem chave — abre Configuracoes e cola Groq/Gemini/OpenRouter");'
+      '      if (typeof criaSoftFail === "function") return criaSoftFail();\n' +
+      '      return "aff travei|||manda de novo que eu continuo";'
     );
 
+    // also replace any remaining technical throw patterns from older patches
     html = html.replace(
-      /const FALLBACK_ORDER = \[[^\]]+\];/g,
-      'const FALLBACK_ORDER = ["groq", "openrouter", "gemini", "mistral", "deepseek", "cerebras", "cohere", "aion", "claude"];'
+      /throw new Error\(lastError \? \("falhou: " \+ \(lastError\.message \|\| lastError\)\) : "[^"]+"\);/g,
+      'try { if (typeof criaPollinations === "function") { var _fb2 = await criaPollinations(history, systemPrompt); if (_fb2) return _fb2; } } catch (_pe2) {}\n' +
+      '      if (typeof criaSoftFail === "function") return criaSoftFail();\n' +
+      '      return "aff travei|||manda de novo que eu continuo";'
     );
 
     var newSend =
@@ -93,12 +119,17 @@ window.CRIA_PATCH_CORE = function(html) {
       "      } catch (_we) {}\n" +
       "      var _hist = nextMessages;\n" +
       "      if (_webNote) _hist = nextMessages.concat([{ role: \"user\", text: \"(contexto interno):\" + _webNote }]);\n" +
-      "      const replyText = await askCria(_hist, { voice: false, image: image || null });\n" +
-      "      var parts = (replyText || \"ops\").split(\"|||\").map(function(p){return p.trim();}).filter(Boolean);\n" +
+      "      var replyText = await askCria(_hist, { voice: false, image: image || null });\n" +
+      "      if (!replyText || !String(replyText).trim()) {\n" +
+      "        try { if (typeof criaPollinations === \"function\") replyText = await criaPollinations(_hist, null); } catch(_p0) {}\n" +
+      "      }\n" +
+      "      if (!replyText || !String(replyText).trim()) replyText = (typeof criaSoftFail === \"function\" ? criaSoftFail() : \"aff travei|||manda de novo\");\n" +
+      "      var parts = String(replyText).split(\"|||\").map(function(p){return p.trim();}).filter(Boolean);\n" +
       "      if (parts.length < 2 && replyText && replyText.length > 90) {\n" +
       "        var cut = replyText.indexOf(\". \");\n" +
       "        if (cut > 15 && cut < replyText.length - 15) parts = [replyText.slice(0, cut+1).trim(), replyText.slice(cut+1).trim()];\n" +
       "      }\n" +
+      "      if (!parts.length) parts = [\" hum… manda de novo\"];\n" +
       "      var current = nextMessages.slice();\n" +
       "      for (var i = 0; i < parts.length; i++) {\n" +
       "        var piece = { role: \"assistant\", text: parts[i] };\n" +
@@ -110,18 +141,27 @@ window.CRIA_PATCH_CORE = function(html) {
       "      userTurnCountRef.current += 1;\n" +
       "      if (userTurnCountRef.current % 2 === 0) updateProfile(current);\n" +
       "    } catch (err) {\n" +
-      "      var em = (err && err.message) ? String(err.message) : \"erro\";\n" +
-      "      setMessages(function(prev){ return prev.concat([\n" +
-      "        { role: \"assistant\", text: \"aff deu ruim aqui\" },\n" +
-      "        { role: \"assistant\", text: \"tenta de novo… se continuar, abre Configuracoes e cola chave Groq ou Gemini\" },\n" +
-      "        { role: \"assistant\", text: \"(\" + em.slice(0, 140) + \")\" }\n" +
-      "      ]); });\n" +
+      "      var _soft = \"aff travei um segundo|||manda de novo que eu continuo\";\n" +
+      "      try {\n" +
+      "        if (typeof criaPollinations === \"function\") {\n" +
+      "          var _r = await criaPollinations(nextMessages, null);\n" +
+      "          if (_r) _soft = _r;\n" +
+      "        } else if (typeof criaSoftFail === \"function\") _soft = criaSoftFail();\n" +
+      "      } catch(_e2) { if (typeof criaSoftFail === \"function\") _soft = criaSoftFail(); }\n" +
+      "      var _parts = String(_soft).split(\"|||\").map(function(p){return p.trim();}).filter(Boolean);\n" +
+      "      if (!_parts.length) _parts = [\"manda de novo que eu pego\"];\n" +
+      "      setMessages(function(prev){\n" +
+      "        var n = prev.slice();\n" +
+      "        for (var j=0;j<_parts.length;j++) n = n.concat([{ role: \"assistant\", text: _parts[j] }]);\n" +
+      "        return n;\n" +
+      "      });\n" +
       "    } finally {\n" +
       "      setLoading(false);\n" +
       "    }";
 
     var sendRe = /setLoading\(true\);[\s\S]*?finally \{\s*setLoading\(false\);\s*\}/;
-    if (html.indexOf('CRIA_CORE_SEND') < 0 && sendRe.test(html)) {
+    if (sendRe.test(html)) {
+      // remove old CRIA_CORE_SEND block by replacing any matching setLoading try/finally
       html = html.replace(sendRe, newSend);
     }
 
