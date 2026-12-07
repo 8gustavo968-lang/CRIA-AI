@@ -1,6 +1,9 @@
 window.CRIA_PATCH_JARVIS = function(html) {
   try {
-    if (html.indexOf('CRIA_JARVIS_V141') >= 0) return html;
+    if (html.indexOf('CRIA_JARVIS_V141') >= 0) {
+      html = html.replace(/\/\*\s*CRIA_JARVIS_PANEL\s*\*\//g, '');
+      return html;
+    }
 
     if (html.indexOf('CRIA_JARVIS_TAB') < 0) {
       html = html.replace(
@@ -9,7 +12,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
       );
     }
 
-    if (html.indexOf('CRIA_JARVIS_PANEL') < 0) {
+    if (html.indexOf('JarvisPanel messages={messages}') < 0) {
       var panel =
         '\n      {mode === "jarvis" && (\n' +
         '        <JarvisPanel messages={messages} setMessages={setMessages} askCria={askCria} loading={loading} setLoading={setLoading} />\n' +
@@ -155,6 +158,10 @@ window.CRIA_PATCH_JARVIS = function(html) {
       }
     }
 
+    html = html.replace(/\/\*\s*CRIA_JARVIS_PANEL\s*\*\//g, '');
+    if (html.indexOf('CRIA_JARVIS_V141') < 0) {
+      html = html.replace('<title>Cria</title>', '<title>Cria</title><!-- CRIA_JARVIS_V141 -->');
+    }
   } catch (e) {
     console.warn('CRIA_PATCH_JARVIS error', e);
   }
