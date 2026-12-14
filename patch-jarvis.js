@@ -13,7 +13,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     }
     if (html.indexOf('function JarvisPanel') >= 0) html = html.replace(/function JarvisPanel[\s\S]*?\n\}\n(?=function )/m, '');
     var lines = [];
-    lines.push("/* CRIA_JARVIS_V153 */");
+    lines.push("/* CRIA_JARVIS_V154 */");
     lines.push("function JarvisPanel({ messages, setMessages, askCria, loading, setLoading }) {");
     lines.push("  const [jInput, setJInput] = useState('');");
     lines.push("  const [caption, setCaption] = useState('');");
@@ -141,7 +141,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      try {");
     lines.push("        if (window.CRIA_SPEAK) {");
     lines.push("          window.CRIA_SPEAK(reply);");
-    lines.push("          setTimeout(function(){ setSpeaking(false); }, Math.min(12000, 800 + reply.length * 45));");
+    lines.push("          setTimeout(function(){ setSpeaking(false); }, Math.min(14000, 900 + reply.length * 42));");
     lines.push("        } else if (window.speechSynthesis) {");
     lines.push("          var u = new SpeechSynthesisUtterance(reply.slice(0,500)); u.lang='pt-BR';");
     lines.push("          u.onend = function(){ setSpeaking(false); };");
