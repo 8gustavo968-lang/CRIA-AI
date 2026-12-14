@@ -1,23 +1,37 @@
 /*
-  CRIA Free Voice – Voz realista e expressiva pro Jarvis
-  Usa a API gratuita (Coqui XTTS) que criamos.
-  Prioridade: Free API → ElevenLabs → voz do navegador
+  CRIA Free Voice V2 – Automático
+  Funciona sozinho no celular, sem precisar de PC ou configurar URL.
+  Ordem:
+  1. API gratuita (se o usuário já tiver colocado uma URL)
+  2. ElevenLabs (se tiver chave)
+  3. Voz do navegador com emoção e melhor qualidade possível
 */
 window.CRIA_PATCH_FREE_VOICE = function(html) {
   try {
-    if (html.indexOf('CRIA_FREE_VOICE_V1') >= 0) return html;
+    if (html.indexOf('CRIA_FREE_VOICE_V2') >= 0) return html;
 
-    // Injeta a função global de voz realista
     var inject = `
-/* CRIA_FREE_VOICE_V1 */
-window.CRIA_FREE_TTS_URL = window.CRIA_FREE_TTS_URL || localStorage.getItem('cria_free_tts_url') || '';
-
+/* CRIA_FREE_VOICE_V2 */
 window.CRIA_SPEAK = async function(text) {
   if (!text) return;
   var t = String(text).replace(/🔊/g, '').trim();
   if (!t) return;
 
-  // 1) API gratuita realista (Coqui / XTTS)
+  // Detecta emoção simples pro tom da voz
+  var low = t.toLowerCase();
+  var emotion = 'neutral';
+  if (/[!]|haha|kk+|rs+|que legal|demais|top|amo|adorei|porra|caralho/.test(low)) emotion = 'happy';
+  else if (/nossa|serio|sério|mentira|uau|wow|\\?\\?/.test(low)) emotion = 'surprise';
+  else if (/triste|puxa|que pena|sinto muito|desculpa|fodase|foda-se/.test(low)) emotion = 'sad';
+  else if (/calma|tranquilo|respira|tudo bem|relaxa/.test(low)) emotion = 'calm';
+
+  var rate = 0.92, pitch = 1.12, volume = 0.92;
+  if (emotion === 'happy')    { rate = 1.05; pitch = 1.22; }
+  if (emotion === 'surprise') { rate = 1.08; pitch = 1.25; }
+  if (emotion === 'sad')      { rate = 0.82; pitch = 0.95; }
+  if (emotion === 'calm')     { rate = 0.88; pitch = 1.05; }
+
+  // 1) API gratuita (só se o usuário já tiver configurado)
   var freeUrl = (window.CRIA_FREE_TTS_URL || localStorage.getItem('cria_free_tts_url') || '').trim();
   if (freeUrl) {
     try {
@@ -41,16 +55,16 @@ window.CRIA_SPEAK = async function(text) {
         });
         return;
       }
-    } catch (e) {
-      console.warn('Free TTS falhou, tentando fallback', e);
-    }
+    } catch (e) {}
   }
 
-  // 2) ElevenLabs (se tiver chave)
+  // 2) ElevenLabs (se tiver chave salva)
   try {
     var ek = (localStorage.getItem('cria_eleven_key') || '').trim();
     var vid = (localStorage.getItem('cria_eleven_voice_id') || 'KLKAEnKiSW8hC8KcEv8o').trim();
     if (ek && vid) {
+      var style = emotion === 'happy' ? 0.72 : emotion === 'sad' ? 0.3 : 0.55;
+      var stability = emotion === 'happy' ? 0.22 : emotion === 'sad' ? 0.45 : 0.32;
       var res2 = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + vid, {
         method: 'POST',
         headers: {
@@ -61,7 +75,7 @@ window.CRIA_SPEAK = async function(text) {
         body: JSON.stringify({
           text: t,
           model_id: 'eleven_multilingual_v2',
-          voice_settings: { stability: 0.35, similarity_boost: 0.8, style: 0.55, use_speaker_boost: true }
+          voice_settings: { stability: stability, similarity_boost: 0.8, style: style, use_speaker_boost: true }
         })
       });
       if (res2.ok) {
@@ -82,38 +96,58 @@ window.CRIA_SPEAK = async function(text) {
     }
   } catch (e) {}
 
-  // 3) Fallback navegador
+  // 3) Voz do navegador (automático e já funciona no celular)
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
+
+  // Espera as vozes carregarem (importante no mobile)
+  var voices = window.speechSynthesis.getVoices() || [];
+  if (!voices.length) {
+    await new Promise(function(r) {
+      window.speechSynthesis.onvoiceschanged = function(){ r(); };
+      setTimeout(r, 600);
+    });
+    voices = window.speechSynthesis.getVoices() || [];
+  }
+
   var utter = new SpeechSynthesisUtterance(t);
   utter.lang = 'pt-BR';
-  utter.rate = 0.92;
-  utter.pitch = 1.12;
-  utter.volume = 0.9;
-  try {
-    var voices = window.speechSynthesis.getVoices() || [];
-    var pt = voices.filter(function(v){ return v.lang && v.lang.indexOf('pt') === 0; });
-    var prefer = null;
-    for (var i = 0; i < pt.length; i++) {
-      var n = (pt[i].name || '').toLowerCase();
-      if (/female|mulher|luciana|maria|vitoria|camila|fernanda|google/.test(n)) { prefer = pt[i]; break; }
+  utter.rate = rate;
+  utter.pitch = pitch;
+  utter.volume = volume;
+
+  // Tenta achar a melhor voz feminina em português
+  var pt = voices.filter(function(v){ return v.lang && (v.lang.indexOf('pt') === 0 || v.lang.indexOf('PT') === 0); });
+  var prefer = null;
+  var bestNames = ['luciana', 'maria', 'vitória', 'vitoria', 'camila', 'fernanda', 'google português do brasil', 'microsoft maria'];
+  for (var i = 0; i < pt.length; i++) {
+    var n = (pt[i].name || '').toLowerCase();
+    for (var j = 0; j < bestNames.length; j++) {
+      if (n.indexOf(bestNames[j]) >= 0) { prefer = pt[i]; break; }
     }
-    if (!prefer && pt[0]) prefer = pt[0];
-    if (prefer) utter.voice = prefer;
-  } catch(e){}
+    if (prefer) break;
+  }
+  if (!prefer) {
+    for (var k = 0; k < pt.length; k++) {
+      var nn = (pt[k].name || '').toLowerCase();
+      if (/female|mulher|feminina/.test(nn)) { prefer = pt[k]; break; }
+    }
+  }
+  if (!prefer && pt[0]) prefer = pt[0];
+  if (prefer) utter.voice = prefer;
+
   window.speechSynthesis.speak(utter);
 };
 `;
 
-    // Coloca a função o mais cedo possível
+    // Substitui qualquer CRIA_SPEAK antigo
     if (html.indexOf('window.CRIA_SPEAK') >= 0) {
-      html = html.replace(/window\.CRIA_SPEAK\s*=\s*function[\s\S]*?\};/, inject + '\n');
+      html = html.replace(/window\.CRIA_SPEAK\s*=\s*(async\s*)?function[\s\S]*?\n\};/, inject);
     } else {
-      // injeta antes do fechamento do script principal se possível
       html = html.replace('</script>', inject + '\n</script>');
     }
 
-    // Garante que o Jarvis use CRIA_SPEAK
+    // Garante que o Jarvis chama a versão nova
     html = html.replace(
       /if \(window\.CRIA_SPEAK\) \{[\s\S]*?window\.CRIA_SPEAK\(reply\);[\s\S]*?\} else if \(window\.speechSynthesis\)/,
       'if (window.CRIA_SPEAK) {\n          window.CRIA_SPEAK(reply);\n          setTimeout(function(){ setSpeaking(false); }, Math.min(14000, 900 + reply.length * 42));\n        } else if (window.speechSynthesis)'
