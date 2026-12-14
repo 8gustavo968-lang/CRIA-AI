@@ -1,14 +1,47 @@
 /*
   CRIA + Vercel AI Gateway
-  Configure a chave no celular (uma vez):
-  localStorage.setItem('cria_vercel_key', 'SUA_CHAVE_VCK')
+  Campo na tela de configurações para colar a chave.
 */
 window.CRIA_PATCH_VERCEL_AGENT = function(html) {
   try {
-    if (html.indexOf('CRIA_VERCEL_AGENT_V2') >= 0) return html;
+    if (html.indexOf('CRIA_VERCEL_AGENT_V3') >= 0) return html;
+
+    // ---- UI: estado + input nas configurações ----
+    if (html.indexOf('setVercelKey') < 0) {
+      html = html.replace(
+        'const [elevenKey, setElevenKey] = useState(() => loadLocal("cria_eleven_key", ""));',
+        'const [elevenKey, setElevenKey] = useState(() => loadLocal("cria_eleven_key", ""));\n' +
+        '  const [vercelKey, setVercelKey] = useState(function(){ return loadLocal("cria_vercel_key", ""); });\n' +
+        '  useEffect(function(){ saveLocal("cria_vercel_key", vercelKey); try{ localStorage.setItem("cria_vercel_key", vercelKey||""); }catch(e){} }, [vercelKey]);'
+      );
+    }
+
+    if (html.indexOf('cria_vercel_key_input') < 0) {
+      // tenta colocar perto do ElevenLabs / keys
+      if (html.indexOf('elevenlabs.io') >= 0) {
+        html = html.replace(
+          '<p style={styles.keyHint}>elevenlabs.io',
+          '<label style={styles.keyLabel}>Vercel AI Gateway Key<input id="cria_vercel_key_input" style={styles.keyInput} type="password" value={vercelKey} onChange={function(e){ setVercelKey(e.target.value); }} placeholder="vck_..." /></label>\n' +
+          '            <p style={styles.keyHint}>vercel.com → AI Gateway → API Keys (voz + imagem + chat rápido)</p>\n' +
+          '            <p style={styles.keyHint}>elevenlabs.io'
+        );
+      } else if (html.indexOf('Chave Grok') >= 0) {
+        html = html.replace(
+          '<KeyField label="Chave Grok (xAI)"',
+          '<label style={styles.keyLabel}>Vercel AI Gateway Key<input id="cria_vercel_key_input" style={styles.keyInput} type="password" value={vercelKey} onChange={function(e){ setVercelKey(e.target.value); }} placeholder="vck_..." /></label>\n' +
+          '            <p style={styles.keyHint}>vercel.com → AI Gateway → API Keys</p>\n' +
+          '            <KeyField label="Chave Grok (xAI)"'
+        );
+      } else if (html.indexOf('KeyField label=') >= 0) {
+        html = html.replace(
+          /(<KeyField label=)/,
+          '<label style={styles.keyLabel}>Vercel AI Gateway Key<input id="cria_vercel_key_input" style={styles.keyInput} type="password" value={vercelKey} onChange={function(e){ setVercelKey(e.target.value); }} placeholder="vck_..." /></label>\n            <p style={styles.keyHint}>vercel.com → AI Gateway → API Keys</p>\n            $1'
+        );
+      }
+    }
 
     var inject = `
-/* CRIA_VERCEL_AGENT_V2 */
+/* CRIA_VERCEL_AGENT_V3 */
 (function(){
   var GW = 'https://ai-gateway.vercel.sh/v1';
 
@@ -86,7 +119,6 @@ window.CRIA_PATCH_VERCEL_AGENT = function(html) {
     throw new Error('sem imagem');
   };
 
-  // Voz feminina realista (OpenAI nova via Gateway)
   window.CRIA_VERCEL_SPEAK = async function(text) {
     var t = String(text || '').replace(/🔊/g, '').trim();
     if (!t || !getKey()) return false;
@@ -161,11 +193,11 @@ window.CRIA_PATCH_VERCEL_AGENT = function(html) {
     var t = String(userText || '').trim();
     var low = t.toLowerCase();
     if (!getKey()) {
-      return { type: 'text', text: 'falta configurar a chave da vercel no celular' };
+      return { type: 'text', text: 'abre Configurações e cola a chave Vercel AI Gateway (vck_...)' };
     }
 
-    if (/\b(gera|gerar|cria|criar|faz|fazer)\b.*\b(imagem|img|foto|desenho)\b/i.test(low) || /^imagem[:\s]/i.test(low)) {
-      var prompt = t.replace(/^(gera|gerar|cria|criar|faz|fazer)\s+(uma\s+)?(imagem|foto|desenho)\s*(de|do|da)?\s*/i, '').trim() || t;
+    if (/\\b(gera|gerar|cria|criar|faz|fazer)\\b.*\\b(imagem|img|foto|desenho)\\b/i.test(low) || /^imagem[:\\s]/i.test(low)) {
+      var prompt = t.replace(/^(gera|gerar|cria|criar|faz|fazer)\\s+(uma\\s+)?(imagem|foto|desenho)\\s*(de|do|da)?\\s*/i, '').trim() || t;
       try {
         var url = await window.CRIA_VERCEL_IMAGE(prompt);
         return { type: 'image', url: url, text: 'pronto, fiz a imagem ✨' };
@@ -174,7 +206,7 @@ window.CRIA_PATCH_VERCEL_AGENT = function(html) {
       }
     }
 
-    if (/\b(pesquisa|busca|procurar|o que é|quem é|notícia|noticias)\b/i.test(low)) {
+    if (/\\b(pesquisa|busca|procurar|o que é|quem é|notícia|noticias)\\b/i.test(low)) {
       try {
         var ans = await window.CRIA_VERCEL_SEARCH(t);
         return { type: 'text', text: ans || 'não achei nada útil' };
@@ -200,7 +232,7 @@ window.CRIA_PATCH_VERCEL_AGENT = function(html) {
 })();
 `;
 
-    if (html.indexOf('</script>') >= 0) {
+    if (html.indexOf('CRIA_VERCEL_AGENT_V3') < 0 && html.indexOf('</script>') >= 0) {
       html = html.replace('</script>', inject + '\n</script>');
     }
   } catch (e) {
