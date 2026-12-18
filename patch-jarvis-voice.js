@@ -39,7 +39,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       " }catch(err){",
       "  console.error('Jarvis Dora:',err);",
       "  if(typeof window.CRIA_SPEAK==='function'){await window.CRIA_SPEAK(t);return;}",
-      "  if(window.speechSynthesis){window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=0.91;u.pitch=1.12;u.volume=0.82;window.speechSynthesis.speak(u);}",
+      "  console.warn('Dora TTS indisponível; não vou trocar pela voz genérica do navegador.');",
       "  alert('A voz Dora não conseguiu conectar: '+(err&&err.message?err.message:String(err)));",
       " }",
       "};"
