@@ -235,9 +235,21 @@
   var drag=null;orb.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY,right:18,bottom:24,moved:false};orb.setPointerCapture(e.pointerId);});
   orb.addEventListener("pointermove",function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>8)drag.moved=true;if(drag.moved){orb.style.right=Math.max(4,drag.right-dx)+"px";orb.style.bottom=Math.max(4,drag.bottom-dy)+"px";}});
   orb.addEventListener("pointerup",function(){if(drag&&drag.moved){orb.onclick=null;setTimeout(function(){orb.onclick=openLive;},180);}drag=null;});
-  document.body.appendChild(orb);
-  function ensureOrbTop(){if(orb.parentNode!==document.body)document.body.appendChild(orb);orb.style.zIndex="2147483647";orb.style.display="flex";}
-  ensureOrbTop();window.addEventListener("load",ensureOrbTop);setTimeout(ensureOrbTop,1200);
+  orb.style.display="none";
+  bar.appendChild(btn("Live","Abrir assistente Live em tela cheia",openLive));
+  bar.appendChild(btn("Acessos","Gerenciar permissões da Dora",function(){openAccessPanel();}));
+  function openAccessPanel(){
+    var body=el("div",{fontSize:"13px",lineHeight:"1.5",color:"#d8d8df"});
+    body.appendChild(el("p",{margin:"0 0 12px",color:"#aaa"},"Autorize cada recurso separadamente. O Android e o Chrome ainda podem pedir confirmação."));
+    function action(label,fn){var b=el("button",{display:"block",width:"100%",padding:"12px",margin:"7px 0",borderRadius:"10px",border:"1px solid #34343e",background:"#191920",color:"#fff",fontWeight:"700"},label);b.onclick=fn;body.appendChild(b);}
+    action("Permitir microfone",async function(){try{var st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(function(t){t.stop();});alert("Microfone autorizado para este site.");}catch(e){alert("Microfone não autorizado: "+(e.message||e));}});
+    action("Permitir câmera",async function(){try{var st=await navigator.mediaDevices.getUserMedia({video:true});st.getTracks().forEach(function(t){t.stop();});alert("Câmera autorizada para este site.");}catch(e){alert("Câmera não autorizada: "+(e.message||e));}});
+    action("Permitir notificações",async function(){if(!("Notification" in window)){alert("Notificações não suportadas.");return;}var p=await Notification.requestPermission();alert("Permissão: "+p);});
+    action("Escolher arquivo para Dora",function(){fileInput.click();});
+    action("Escolher pasta (se compatível)",async function(){try{if(!window.showDirectoryPicker){alert("Este navegador não oferece acesso a pastas. Use seleção de arquivos.");return;}var h=await window.showDirectoryPicker({mode:"readwrite"});window.__CRIA_DIRECTORY_HANDLE__=h;alert("Pasta selecionada. Acesso disponível nesta sessão, conforme permissões do navegador.");}catch(e){alert("Acesso não concedido: "+(e.message||e));}});
+    body.appendChild(el("p",{fontSize:"11px",color:"#8e8e99",marginTop:"12px"},"A Dora não recebe acesso irrestrito ao aparelho. Para editar um arquivo, você precisa selecioná-lo ou conceder acesso à pasta quando o navegador suportar. Exclusões e alterações devem ser confirmadas por você."));
+    modal("Acessos da Dora",body);
+  }
 
   function mount() {
     if (!document.body) return setTimeout(mount, 50);
