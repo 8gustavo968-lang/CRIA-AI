@@ -95,7 +95,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    busyRef.current = true; setLoading(true); setCaption('estou pensando...'); setImgUrl('');");
     lines.push("    var reply = '';");
     lines.push("    try {");
-    lines.push("      if (window.CRIA_JARVIS_SMART && !(typeof criaIsSearchIntent === 'function' && criaIsSearchIntent(text))) {");
+    lines.push("      if (window.CRIA_GEN_IMAGE && /\b(gera(r)?|cria(r)?|faz(er)?|desenha(r)?)\b.*\b(imagem|foto)\b/i.test(text)) { var generatedUrl=window.CRIA_GEN_IMAGE(text); if(generatedUrl){setImgUrl(generatedUrl);reply='Estou preparando sua imagem...';} else reply='Não consegui iniciar a imagem agora.'; } else if (window.CRIA_JARVIS_SMART && !(typeof criaIsSearchIntent === 'function' && criaIsSearchIntent(text))) {");
     lines.push("        var smart = await window.CRIA_JARVIS_SMART(text);");
     lines.push("        if (smart && smart.silent) { setCaption(smart.text||'ok'); setLoading(false); busyRef.current=false; return; }");
     lines.push("        reply = (smart && smart.text) ? smart.text : 'pode repetir?';");
