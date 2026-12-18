@@ -115,27 +115,8 @@ window.CRIA_PATCH_VOICE = function(html) {
         }
       } catch (e) { console.warn("ElevenLabs falhou", e); }
     }
-    // 2) Fallback navegador fofinho
-    if (!window.speechSynthesis) return;
-    window.speechSynthesis.cancel();
-    var utter = new SpeechSynthesisUtterance(String(text));
-    utter.lang = "pt-BR";
-    utter.rate = 0.85;
-    utter.pitch = (voiceGender === "feminina") ? 1.15 : 0.95;
-    utter.volume = 0.75;
-    try {
-      var voices = window.speechSynthesis.getVoices() || [];
-      var pt = voices.filter(function(v){ return v.lang && v.lang.indexOf("pt") === 0; });
-      var prefer = null;
-      for (var i = 0; i < pt.length; i++) {
-        var n = (pt[i].name || "").toLowerCase();
-        if (voiceGender === "feminina" && /female|mulher|luciana|maria|vitoria|camila|fernanda|google/.test(n)) { prefer = pt[i]; break; }
-        if (voiceGender !== "feminina" && /male|homem|daniel|felipe|ricardo/.test(n)) { prefer = pt[i]; break; }
-      }
-      if (!prefer && pt[0]) prefer = pt[0];
-      if (prefer) utter.voice = prefer;
-    } catch(e){}
-    window.speechSynthesis.speak(utter);
+    // Generic browser speech disabled; only Dora's configured TTS may speak.
+    return;
   }`;
 
     html = html.replace(
