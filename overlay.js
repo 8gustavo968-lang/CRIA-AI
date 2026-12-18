@@ -175,6 +175,23 @@
 
 
 
+
+  // Cleanup for the retired experimental floating Dora orb.
+  function removeRetiredDoraOrb(){
+    try{
+      Array.from(document.querySelectorAll("button,div,[role=button]")).forEach(function(n){
+        if(n===bar||bar.contains(n))return;
+        var label=(n.innerText||n.textContent||"").trim();
+        var st=window.getComputedStyle(n),r=n.getBoundingClientRect();
+        if(label==="DORA"&&st.position==="fixed"&&r.width>=48&&r.width<=110&&r.height>=48&&r.height<=110){
+          n.remove();
+        }
+      });
+    }catch(e){}
+  }
+  removeRetiredDoraOrb();
+  setInterval(removeRetiredDoraOrb,1200);
+
   function mount() {
     if (!document.body) return setTimeout(mount, 50);
     var old = document.getElementById("cria-overlay-bar");
