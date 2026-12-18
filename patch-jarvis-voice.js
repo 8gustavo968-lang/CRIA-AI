@@ -20,7 +20,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       "   if(!job.uuid){throw new Error(job.error||job.detail||'Resposta inesperada da API: '+JSON.stringify(job).slice(0,180));}",
       "   var result=null;",
       "   for(var i=0;i<40;i++){",
-      "    await new Promise(function(resolve){setTimeout(resolve,250);});",
+      "    await new Promise(function(resolve){setTimeout(resolve,1);});",
       "    var poll=await fetch('https://api.tts.ai/v1/speech/results/?uuid='+encodeURIComponent(job.uuid));",
       "    if(!poll.ok)throw new Error('Consulta do áudio HTTP '+poll.status);",
       "    result=await poll.json();",
