@@ -79,7 +79,7 @@ window.CRIA_PATCH_TIME_NOTIFY = function(html) {
   setInterval(check,15000);
   setTimeout(check,2500);
 })();`;
-    if(html.indexOf('</script>')>=0) html=html.replace('</script>',block+'\\n</script>');
+    if(html.indexOf('</script>')>=0) html=html.replace('</script>',block+'\n</script>');
     return html;
   } catch(e){console.warn('CRIA_PATCH_TIME_NOTIFY',e);return html;}
 };
