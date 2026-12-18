@@ -21,8 +21,8 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  const [mood, setMood] = useState('neutral');");
     lines.push("  const moodRef = useRef('neutral');");
     lines.push("  useEffect(function(){ moodRef.current = mood; }, [mood]);");
-    lines.push("  useEffect(function(){ var fn=function(ev){var d=ev&&ev.detail||{};var msg=String(d.text||'');if(msg){setMessages(function(p){return p.concat([{role:'assistant',text:msg}]);});setCaption(msg);}};window.addEventListener('cria:dora-message',fn);return function(){window.removeEventListener('cria:dora-message',fn);}; }, []);");
-    lines.push("  useEffect(function(){var fn=async function(ev){var d=ev&&ev.detail||{};if(!d.image)return;setCaption('estou analisando sua tela...');setLoading(true);try{var h=[{role:'system',text:'Você é Dora, companheira digital natural, atenciosa e bem-humorada. Analise a captura enviada, descreva o que está visível e ajude na tarefa. Perceba sinais de estresse e responda com calma e acolhimento, sem presumir emoções. Não invente elementos.'}].concat(messages,[{role:'user',text:d.text||'Analise esta tela.'}]);var ans=await askCria(h,{voice:false,image:d.image});ans=String(ans||'Não consegui analisar esta captura.');setMessages(function(p){return p.concat([{role:'user',text:'[Captura da tela] '+(d.text||'Analise esta tela.')},{role:'assistant',text:ans}]);});setCaption(ans.slice(0,400));}catch(err){setCaption('Não consegui analisar a captura.');}finally{setLoading(false);}};window.addEventListener('cria:live-frame',fn);return function(){window.removeEventListener('cria:live-frame',fn);};}, []);");
+    lines.push("  useEffect(function(){ var fn=function(ev){var d=ev&&ev.detail||{};var msg=cleanJarvisDisplay(d.text||'');if(msg){setMessages(function(p){return p.concat([{role:'assistant',text:msg}]);});setCaption(msg);}};window.addEventListener('cria:dora-message',fn);return function(){window.removeEventListener('cria:dora-message',fn);}; }, []);");
+    lines.push("  useEffect(function(){var fn=async function(ev){var d=ev&&ev.detail||{};if(!d.image)return;setCaption('estou analisando sua tela...');setLoading(true);try{var h=[{role:'system',text:'Você é Dora, companheira digital natural, atenciosa e bem-humorada. Analise a captura enviada, descreva o que está visível e ajude na tarefa. Perceba sinais de estresse e responda com calma e acolhimento, sem presumir emoções. Não invente elementos.'}].concat(messages,[{role:'user',text:d.text||'Analise esta tela.'}]);var ans=await askCria(h,{voice:false,image:d.image});ans=cleanJarvisDisplay(ans||'Não consegui analisar esta captura.');setMessages(function(p){return p.concat([{role:'user',text:'[Captura da tela] '+(d.text||'Analise esta tela.')},{role:'assistant',text:ans}]);});setCaption(ans.slice(0,400));}catch(err){setCaption('Não consegui analisar a captura.');}finally{setLoading(false);}};window.addEventListener('cria:live-frame',fn);return function(){window.removeEventListener('cria:live-frame',fn);};}, []);");
     lines.push("  const [listening, setListening] = useState(false);");
     lines.push("  const [imgUrl, setImgUrl] = useState('');");
     lines.push("  const canvasRef = useRef(null);");
@@ -30,6 +30,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  const busyRef = useRef(false);");
     lines.push("  const stateRef = useRef({ t: 0, particles: [], rings: [] });");
     lines.push("  const statusRef = useRef('idle');");
+    lines.push("  function cleanJarvisDisplay(value){ var s=String(value==null?'':value); try{if(window.CRIA_JARVIS_NORMALIZE_TEXT)s=window.CRIA_JARVIS_NORMALIZE_TEXT(s);}catch(e){} return s; }");
     lines.push("  useEffect(function(){ statusRef.current = listening ? 'listening' : (loading ? 'thinking' : (speaking ? 'speaking' : 'idle')); }, [listening, loading, speaking]);");
     lines.push("  useEffect(function(){");
     lines.push("    var canvas = canvasRef.current; if(!canvas) return;");
@@ -105,7 +106,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  async function jReply(text){");
     lines.push("    if (!text) return;");
     lines.push("    var low = String(text).toLowerCase().trim();");
-    lines.push("    if(window.CRIA_ADD_REMINDER){var rm=low.match(/me\\s+lembra(?:r)?(?:-me)?\\s+daqui\\s+(\\d+)\\s*(min(?:uto)?s?|horas?)\\s+(?:de\\s+)?(.+)/i);if(rm){var n=Number(rm[1])*(rm[2].indexOf(\'hora\')===0?3600000:60000);var ok=window.CRIA_ADD_REMINDER(rm[3],Date.now()+n);var ack=ok?\'Anotei. Vou te lembrar de \'+rm[3]+\' daqui a \'+rm[1]+\' \'+rm[2]+\'.\':\'Não consegui salvar esse lembrete.\';setMessages(function(p){return p.concat([{role:\'user\',text:text},{role:\'assistant\',text:ack}]);});setCaption(ack);busyRef.current=false;return;}}");
+    lines.push("    if(window.CRIA_ADD_REMINDER){var rm=low.match(/me\\s+lembra(?:r)?(?:-me)?\\s+daqui\\s+(\\d+)\\s*(min(?:uto)?s?|horas?)\\s+(?:de\\s+)?(.+)/i);if(rm){var n=Number(rm[1])*(rm[2].indexOf(\'hora\')===0?3600000:60000);var ok=window.CRIA_ADD_REMINDER(rm[3],Date.now()+n);var ack=ok?\'Anotei. Vou te lembrar de \'+rm[3]+\' daqui a \'+rm[1]+\' \'+rm[2]+\'.\':\'Não consegui salvar esse lembrete.\';ack=cleanJarvisDisplay(ack);setMessages(function(p){return p.concat([{role:\'user\',text:text},{role:\'assistant\',text:ack}]);});setCaption(ack);busyRef.current=false;return;}}");
     lines.push("    if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto|para ai|para aí|pera aí|pera ai|espera|um momento|só um minuto|so um minuto)/.test(low)) {");
     lines.push("      hardStop();");
     lines.push("      setCaption('ok, parei');");
@@ -117,7 +118,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    try {");
     lines.push("      if (window.CRIA_GEN_IMAGE && /\\b(gera(r)?|cria(r)?|faz(er)?|desenha(r)?)\\b.*\\b(imagem|foto)\\b/i.test(text)) { var generatedUrl=window.CRIA_GEN_IMAGE(text); if(generatedUrl){setImgUrl(generatedUrl);reply='Estou preparando sua imagem...';} else reply='Não consegui iniciar a imagem agora.'; } else if (window.CRIA_JARVIS_SMART && !(typeof criaIsSearchIntent === 'function' && criaIsSearchIntent(text))) {");
     lines.push("        var smart = await window.CRIA_JARVIS_SMART(text);");
-    lines.push("        if (smart && smart.silent) { setCaption(smart.text||'ok'); setLoading(false); busyRef.current=false; return; }");
+    lines.push("        if (smart && smart.silent) { setCaption(cleanJarvisDisplay(smart.text||'ok')); setLoading(false); busyRef.current=false; return; }");
     lines.push("        reply = (smart && smart.text) ? smart.text : 'pode repetir?';");
     lines.push("        if (smart && smart.type === 'image' && smart.url) setImgUrl(smart.url);");
     lines.push("      } else {");
@@ -128,7 +129,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        try { reply = await askCria(hist, { voice: false, image: null }); } catch (e) { reply = 'Tive um problema para responder. Pode tentar novamente?'; }");
     lines.push("        reply = String(reply||'').replace(/\|\|\|/g,' ').replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu, '').replace(/(^|\\s)(:D|:-D|:\\)|;\\)|<3)(?=\\s|$)/gi, ' ').replace(/\\s{2,}/g, ' ').trim() || 'pode repetir?';");
     lines.push("      }");
-    lines.push("      if (window.CRIA_JARVIS_NORMALIZE_TEXT) reply = window.CRIA_JARVIS_NORMALIZE_TEXT(reply);");
+    lines.push("      reply = cleanJarvisDisplay(reply);");
     lines.push("      var moodMatch=reply.match(/\[\[DORA:(neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\]\]/i); var chosenMood=moodMatch?moodMatch[1].toLowerCase():'neutral'; reply=reply.replace(/\s*\[\[DORA:(?:neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\]\]/ig,'').trim(); setMood(chosenMood);");
     lines.push("      setMessages(function(prev){ return prev.concat([{ role: 'user', text: text }, { role: 'assistant', text: reply }]); });");
     lines.push("      setCaption(reply.slice(0, 400));");
@@ -159,7 +160,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      var f='';");
     lines.push("      for(var i=ev.resultIndex;i<ev.results.length;i++){ if(ev.results[i].isFinal) f+=ev.results[i][0].transcript; }");
     lines.push("      f=(f||'').trim();");
-    lines.push("      if (window.CRIA_JARVIS_NORMALIZE_TEXT) f = window.CRIA_JARVIS_NORMALIZE_TEXT(f);");
+    lines.push("      f = cleanJarvisDisplay(f);");
     lines.push("      if(!f) return;");
     lines.push("      var low=f.toLowerCase();");
     lines.push("      if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|pera aí|pera ai|espera|um momento|só um minuto|so um minuto)/.test(low)) { hardStop(); setCaption('claro, pode falar'); return; }");
