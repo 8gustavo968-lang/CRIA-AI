@@ -92,6 +92,14 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
       var iframe=document.createElement('iframe');
       iframe.setAttribute('allow','microphone; camera; autoplay; clipboard-write; notifications; display-capture');
       iframe.title='Cria';
+      var runtimeErrorReported=false;
+      window.addEventListener('message', function(ev){
+        if(!iframe || ev.source!==iframe.contentWindow || !ev.data || ev.data.type!=='CRIA_DIAGNOSTIC') return;
+        runtimeErrorReported=true;
+        fail(new Error('Erro ao iniciar o aplicativo: '+String(ev.data.message||'erro sem detalhes')+(ev.data.line?' (linha '+ev.data.line+')':'')));
+      });
+      var diagnosticScript = '<script>(function(){function report(m,l){try{parent.postMessage({type:"CRIA_DIAGNOSTIC",message:String(m||"erro"),line:l||0},"*")}catch(e){}}window.addEventListener("error",function(e){report(e.message||e.error,e.lineno)});window.addEventListener("unhandledrejection",function(e){report(e.reason&&e.reason.stack||e.reason||"promise rejeitada",0)});var old=console.error;console.error=function(){var a=[].slice.call(arguments);var s=a.map(function(x){return x&&x.stack||x&&x.message||String(x)}).join(" ");if(/SyntaxError|Unexpected token|Babel|Uncaught|Failed to compile|ReferenceError/i.test(s))report(s,0);if(old)old.apply(console,a)}})();<\\/script>';
+      html=html.replace(/<head([^>]*)>/i,function(m,a){return m+diagnosticScript;});
       iframe.srcdoc=html;
       iframe.onload=function(){ setTimeout(function(){
         try {
@@ -105,10 +113,10 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
             return;
           }
         } catch(e) { console.warn('Verificação de inicialização',e); }
-        if(boot&&boot.parentNode) boot.remove();
+        if(!runtimeErrorReported && boot&&boot.parentNode) boot.remove();
       },3500); };
       document.body.appendChild(iframe);
-      setTimeout(function(){ if(boot&&boot.parentNode) boot.remove(); },10000);
+      setTimeout(function(){ if(!runtimeErrorReported && boot&&boot.parentNode) boot.remove(); },10000);
     }catch(err){ fail(err); }
   })();
 })();
