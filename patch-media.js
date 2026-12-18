@@ -173,7 +173,7 @@ window.CRIA_PATCH_MEDIA = function(html) {
         '          try {\n' +
         '            if (typeof setMessages === "function") {\n' +
         '              var _base = (typeof messages !== "undefined" && messages) ? messages : [];\n' +
-        '              setMessages(_base.concat([{role:"user",text:text},{role:"assistant",text:_imgMsg}]));\n' +
+        '              setMessages(_base.concat([{role:"user",text:text},{role:"assistant",text:_imgMsg,images:[_imgUrl]}]));\n' +
         '              if (typeof setInput === "function") setInput("");\n' +
         '              if (typeof setLoading === "function") setLoading(false);\n' +
         '              return;\n' +
