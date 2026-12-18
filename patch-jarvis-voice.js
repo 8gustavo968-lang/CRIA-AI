@@ -119,7 +119,9 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   function playDoraUrl(url,token){
     return new Promise(function(resolve,reject){
       if(token!==window.__criaJarvisSpeakToken){if(url.indexOf("blob:")===0)URL.revokeObjectURL(url);resolve();return;}
-      var audio=new Audio();
+      var audio=window.__criaAudioEl||new Audio();
+      window.__criaAudioEl=audio;
+      try{audio.pause();audio.currentTime=0;audio.setAttribute("playsinline","true");}catch(e){}
       window.__criaJarvisDoraAudio=audio;
       var finished=false;
       function finish(error){
