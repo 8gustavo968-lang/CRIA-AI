@@ -46,7 +46,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     if(html.indexOf("function JarvisPanel")>=0)html=html.replace("function JarvisPanel",helper+"\nfunction JarvisPanel");
     else return html;
     var oldSpeak="if (window.CRIA_SPEAK) {\n          await window.CRIA_SPEAK(reply);\n          setSpeaking(false);\n        } else if (window.speechSynthesis) {";
-    var newSpeak="if (window.CRIA_JARVIS_SPEAK) {\n          await window.CRIA_JARVIS_SPEAK(reply);\n          setSpeaking(false);\n        } else if (window.speechSynthesis) {";
+    var newSpeak="if (window.CRIA_JARVIS_SPEAK) {\n          await window.CRIA_JARVIS_SPEAK(reply);\n          setSpeaking(false);\n        } else { setSpeaking(false); }";
     if(html.indexOf(oldSpeak)>=0)html=html.replace(oldSpeak,newSpeak);
     html=html.replace("function hardStop(){\n    try { if (window.CRIA_STOP_SPEAK)","function hardStop(){\n    try { if (window.CRIA_JARVIS_STOP) window.CRIA_JARVIS_STOP(); } catch(e){}\n    try { if (window.CRIA_STOP_SPEAK)");
     var stopButton="<button type='button' onClick={hardStop}";
