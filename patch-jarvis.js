@@ -136,8 +136,13 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      setSpeaking(true);");
     lines.push("      try {");
     lines.push("        if (window.CRIA_JARVIS_SPEAK) {");
-    lines.push("          await window.CRIA_JARVIS_SPEAK(reply, chosenMood);");
+    lines.push("          var voiceResult = await window.CRIA_JARVIS_SPEAK(reply, chosenMood);");
     lines.push("          setSpeaking(false);");
+    lines.push("          if (voiceResult && voiceResult.fallback) {");
+    lines.push("            var quota = window.CRIA_JARVIS_TTS_STATUS ? window.CRIA_JARVIS_TTS_STATUS() : null;");
+    lines.push("            var voiceNote = quota && quota.state === 'character_limit_reached' ? 'Dora: limite de caracteres atingido; usando voz alternativa.' : quota && quota.state === 'request_rate_limit' ? 'Dora: limite temporário de requisições; usando voz alternativa.' : quota && quota.state === 'authentication_or_permission' ? 'Dora: chave ou permissão recusada; usando voz alternativa.' : 'Dora: houve uma falha no TTS; usando voz alternativa.';");
+    lines.push("            setCaption(reply.slice(0,320) + '\\\\n\\\\n' + voiceNote);");
+    lines.push("          }");
     lines.push("        } else if (false) {");
     lines.push("          var u = new SpeechSynthesisUtterance(reply.slice(0,500)); u.lang='pt-BR';");
     lines.push("          u.onend = function(){ setSpeaking(false); };");
