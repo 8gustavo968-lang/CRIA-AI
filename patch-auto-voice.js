@@ -110,9 +110,9 @@ window.CRIA_PATCH_AUTO_VOICE = function(html) {
 
       '  }\n' +
       '  // CRIA_SPEAK_V2\n' +
-      '  window.CRIA_SPEAK = function(tx) { try { speakText(tx, { auto: true }); } catch(e) { console.warn(e); } };\n' +
+      '  window.CRIA_SPEAK = function(tx) { try { return speakText(tx, { auto: true }); } catch(e) { console.warn(e); return Promise.reject(e); } };\n' +
       '  useEffect(function() {\n' +
-      '    window.CRIA_SPEAK = function(tx) { try { speakText(tx, { auto: true }); } catch(e) {} };\n' +
+      '    window.CRIA_SPEAK = function(tx) { try { return speakText(tx, { auto: true }); } catch(e) { return Promise.reject(e); } };\n' +
       '    function onCriaSpeak(ev) {\n' +
       '      var tx = ev && ev.detail && ev.detail.text;\n' +
       '      if (tx) speakText(tx, { auto: true });\n' +
