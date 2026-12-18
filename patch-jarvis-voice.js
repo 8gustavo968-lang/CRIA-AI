@@ -210,6 +210,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     var spoken=String(text||"")
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu," ")
       .replace(/(^|\s)(:D|:-D|:\)|;\)|<3)(?=\s|$)/gi," ")
+      .replace(/\b(?:[A-Za-zÀ-ÿ]\s+){2,}[A-Za-zÀ-ÿ]\b/g,function(run){return run.replace(/\s+/g,"");})
       .replace(/\s{2,}/g," ").trim();
     if(!spoken)return {engine:window.CRIA_JARVIS_GET_VOICE()};
     var token=(Number(window.__criaJarvisSpeakToken)||0)+1;
