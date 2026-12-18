@@ -86,7 +86,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      return;");
     lines.push("    }");
     lines.push("    if (busyRef.current) hardStop();");
-    lines.push("    busyRef.current = true; setLoading(true); setCaption('...'); setImgUrl('');");
+    lines.push("    busyRef.current = true; setLoading(true); setCaption('estou pensando...'); setImgUrl('');");
     lines.push("    var reply = '';");
     lines.push("    try {");
     lines.push("      if (window.CRIA_JARVIS_SMART) {");
