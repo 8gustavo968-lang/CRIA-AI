@@ -47,6 +47,18 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     alert("Configuração da Dora salva neste aparelho. Também é possível usar a Dora sem chave, dentro do limite gratuito do TTS.ai.");
   };
 
+  window.CRIA_JARVIS_NORMALIZE_TEXT=function(value){
+    var source=String(value||"");
+    var shortWords=["ai","aí","ao","as","até","bem","bom","com","da","das","de","deu","do","dos","ela","ele","em","eu","era","é","fim","foi","faz","há","já","lei","luz","mal","mas","me","meu","mim","na","não","nao","nas","nem","no","nos","nós","num","olá","ola","oi","os","ou","por","pra","pro","que","se","sem","ser","seu","sim","sou","sua","tá","ta","tão","tao","te","tem","ter","tu","tua","um","uma","uns","vai","ver","vez","voz","vou"];
+    source=source.replace(/(^|[^A-Za-zÀ-ÿ])((?:[A-Za-zÀ-ÿ]\s+){1,}[A-Za-zÀ-ÿ])(?=$|[^A-Za-zÀ-ÿ])/g,function(all,prefix,run){
+      var joined=run.replace(/\s+/g,"");
+      var lower=joined.toLocaleLowerCase("pt-BR");
+      if(joined.length>=4||shortWords.indexOf(lower)>=0)return prefix+joined;
+      return all;
+    });
+    return source.replace(/\s{2,}/g," ").trim();
+  };
+
   function stopCurrent(){
     try{
       var audio=window.__criaJarvisDoraAudio;
@@ -75,19 +87,22 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   }
 
   async function createDoraAudio(text,token){
-    var response=await fetch("https://api.tts.ai/v1/tts/",{
-      method:"POST",
-      headers:window.CRIA_TTS_HEADERS(),
-      body:JSON.stringify({
-        model:"kokoro",
-        voice:"pf_dora",
-        language:"pt",
-        text:text,
-        format:"mp3",
-        speed:0.94,
-        instructions:"Voz feminina brasileira natural, leve, calorosa e expressiva. Fale com pausas naturais e dicção clara."
-      })
+    var payload=JSON.stringify({
+      model:"kokoro",
+      voice:"pf_dora",
+      language:"pt",
+      text:text,
+      format:"mp3",
+      speed:0.94,
+      instructions:"Voz feminina brasileira natural, leve, calorosa e expressiva. Fale com pausas naturais e dicção clara."
     });
+    var response=null;
+    var attempts=window.CRIA_TTS_KEYS?window.CRIA_TTS_KEYS().length+1:1;
+    for(var attempt=0;attempt<attempts;attempt++){
+      var requestHeaders=(attempt<attempts-1&&window.CRIA_TTS_HEADERS)?window.CRIA_TTS_HEADERS():{"Content-Type":"application/json"};
+      response=await fetch("https://api.tts.ai/v1/tts/",{method:"POST",headers:requestHeaders,body:payload});
+      if(response.ok||(response.status!==401&&response.status!==403))break;
+    }
     if(!response.ok){
       var message="";
       try{var errorData=await response.json();message=errorData.detail||errorData.error||errorData.message||JSON.stringify(errorData);}
@@ -133,8 +148,10 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
         window.__criaJarvisEnergy=0;
         if(error)reject(error);else resolve();
       }
+      audio.preload="auto";
       audio.src=url;
-      audio.volume=0.9;
+      audio.volume=0.95;
+      try{audio.load();}catch(loadError){}
       audio.onended=function(){finish();};
       audio.onerror=function(){finish(new Error("O navegador não conseguiu reproduzir o áudio da Dora."));};
       audio.onpause=function(){if(token!==window.__criaJarvisSpeakToken)finish();};
@@ -209,10 +226,10 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   }
 
   window.CRIA_JARVIS_SPEAK=async function(text,mood){
-    var spoken=String(text||"")
+    var spoken=window.CRIA_JARVIS_NORMALIZE_TEXT?window.CRIA_JARVIS_NORMALIZE_TEXT(text):String(text||"");
+    spoken=spoken
       .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu," ")
       .replace(/(^|\s)(:D|:-D|:\)|;\)|<3)(?=\s|$)/gi," ")
-      .replace(/\b(?:[A-Za-zÀ-ÿ]\s+){2,}[A-Za-zÀ-ÿ]\b/g,function(run){return run.replace(/\s+/g,"");})
       .replace(/\s{2,}/g," ").trim();
     if(!spoken)return {engine:window.CRIA_JARVIS_GET_VOICE()};
     var token=(Number(window.__criaJarvisSpeakToken)||0)+1;
