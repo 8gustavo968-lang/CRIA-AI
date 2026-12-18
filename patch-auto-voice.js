@@ -121,7 +121,7 @@ window.CRIA_PATCH_AUTO_VOICE = function(html) {
       '  }, [elevenKey, elevenVoiceId, voiceGender]);';
 
     var replaced = false;
-    var noBrowserRe = /async function speakText\\(text\\) \\{[\\s\\S]*?Generic browser speech disabled; only Dora's configured TTS may speak\\.\\n    return;\\n  \\}/;
+    var noBrowserRe = /async function speakText\(text\) \{[\s\S]*?Generic browser speech disabled; only Dora's configured TTS may speak\.\n    return;\n  \}/;
     if (noBrowserRe.test(html)) {
       html = html.replace(noBrowserRe, newSpeak);
       replaced = true;
