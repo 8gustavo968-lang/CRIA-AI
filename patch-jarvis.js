@@ -21,6 +21,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  const [mood, setMood] = useState('neutral');");
     lines.push("  const moodRef = useRef('neutral');");
     lines.push("  useEffect(function(){ moodRef.current = mood; }, [mood]);");
+    lines.push("  useEffect(function(){ var fn=function(ev){var d=ev&&ev.detail||{};var msg=String(d.text||'');if(msg){setMessages(function(p){return p.concat([{role:'assistant',text:msg}]);});setCaption(msg);}};window.addEventListener('cria:dora-message',fn);return function(){window.removeEventListener('cria:dora-message',fn);}; }, []);");
     lines.push("  const [listening, setListening] = useState(false);");
     lines.push("  const [imgUrl, setImgUrl] = useState('');");
     lines.push("  const canvasRef = useRef(null);");
@@ -84,6 +85,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  async function jReply(text){");
     lines.push("    if (!text) return;");
     lines.push("    var low = String(text).toLowerCase().trim();");
+    lines.push("    if(window.CRIA_ADD_REMINDER){var rm=low.match(/me\\s+lembra(?:r)?(?:-me)?\\s+daqui\\s+(\\d+)\\s*(min(?:uto)?s?|horas?)\\s+(?:de\\s+)?(.+)/i);if(rm){var n=Number(rm[1])*(rm[2].indexOf(\'hora\')===0?3600000:60000);var ok=window.CRIA_ADD_REMINDER(rm[3],Date.now()+n);var ack=ok?\'Anotei. Vou te lembrar de \'+rm[3]+\' daqui a \'+rm[1]+\' \'+rm[2]+\'.\':\'Não consegui salvar esse lembrete.\';setMessages(function(p){return p.concat([{role:\'user\',text:text},{role:\'assistant\',text:ack}]);});setCaption(ack);busyRef.current=false;return;}}");
     lines.push("    if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto|para ai|para aí|pera aí|pera ai|espera|um momento|só um minuto|so um minuto)/.test(low)) {");
     lines.push("      hardStop();");
     lines.push("      setCaption('ok, parei');");
@@ -102,7 +104,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        var searchQuery = (typeof criaIsSearchIntent === 'function') ? criaIsSearchIntent(text) : null;");
     lines.push("        var webContext = '';");
     lines.push("        if (searchQuery && typeof criaWebSearch === 'function') { try { var webResult = await criaWebSearch(searchQuery); if (webResult) webContext = '\\n\\n[RESULTADOS DE PESQUISA — use as fontes, inclua links e não invente fatos]:\\n' + webResult; } catch(webErr) { console.warn('Pesquisa Dora:',webErr); } }");
-    lines.push("        var hist = [{ role: 'system', text: 'Você é Dora, agente inteligente. Responda em português e escolha a emoção mais adequada, acrescentando ao fim [[DORA:EMOCAO]]: neutral, happy, affectionate, sad, curious, surprised, confident, playful ou calm. Se receber resultados de pesquisa, use-os, forneça links e seja transparente sobre limitações.' }].concat(messages, [{ role: 'user', text: text + webContext }]);");
+    lines.push("        var hist = [{ role: 'system', text: 'Você é Dora, agente inteligente. Responda em português e escolha a emoção mais adequada, acrescentando ao fim [[DORA:EMOCAO]]: neutral, happy, affectionate, sad, curious, surprised, confident, playful ou calm. Se receber resultados de pesquisa, use-os, forneça links e seja transparente sobre limitações. ' + (window.CRIA_TIME_CONTEXT ? window.CRIA_TIME_CONTEXT() : '') }].concat(messages, [{ role: 'user', text: text + webContext }]);");
     lines.push("        try { reply = await askCria(hist, { voice: false, image: null }); } catch (e) { reply = 'Tive um problema para responder. Pode tentar novamente?'; }");
     lines.push("        reply = String(reply||'').split('|||')[0].replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu, '').replace(/(^|\\s)(:D|:-D|:\\)|;\\)|<3)(?=\\s|$)/gi, ' ').replace(/\\s{2,}/g, ' ').trim() || 'pode repetir?';");
     lines.push("      }");
