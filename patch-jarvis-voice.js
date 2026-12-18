@@ -163,7 +163,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       var category=response.status===402||errorCode==="insufficient_credits"?"character_limit_reached":
         response.status===429||errorCode==="rate_limited"?"request_rate_limit":
         response.status===401||response.status===403?"authentication_or_permission":"api_error";
-      saveDoraTtsStatus(Object.assign({state:category,httpStatus:response.status,errorCode:String(errorCode||""),message:String(message||"").slice(0,220),creditsRemaining:errorData&&errorData.credits_available!=null?errorData.credits_available:null},readDoraRateHeaders(response)));
+      var errorObject=errorData&&errorData.error&&typeof errorData.error==="object"?errorData.error:errorData;
+      saveDoraTtsStatus(Object.assign({state:category,httpStatus:response.status,errorCode:String(errorCode||""),message:String(message||"").slice(0,220),charactersAvailable:errorObject&&errorObject.characters_available!=null?errorObject.characters_available:(errorObject&&errorObject.credits_available!=null?errorObject.credits_available:null),creditsRemaining:errorObject&&errorObject.credits_remaining!=null?errorObject.credits_remaining:null},readDoraRateHeaders(response)));
       var label=category==="character_limit_reached"?"A cota de caracteres da Dora foi atingida.":
         category==="request_rate_limit"?"A Dora atingiu o limite temporário de requisições.":
         category==="authentication_or_permission"?"A chave ou a permissão da Dora foi recusada.":"A API da Dora retornou um erro.";
