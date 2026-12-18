@@ -86,7 +86,8 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
       var html=await file.async('string');
       var originalHtml=html;
       setStatus('aplicando patches…');
-      html = applyAllPatches(html);
+      // Recuperação: abrir o HTML original do ZIP sem patches até isolar o patch que causa a tela preta.
+      html = originalHtml;
       setStatus('abrindo…');
       var iframe=document.createElement('iframe');
       iframe.setAttribute('allow','microphone; camera; autoplay; clipboard-write; notifications; display-capture');
