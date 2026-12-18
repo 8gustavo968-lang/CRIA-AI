@@ -86,8 +86,9 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push('      }');
     lines.push('    }catch(e){}');
     lines.push('    try{');
-    lines.push('      var a=window.__criaAudioEl||new Audio();');
-    lines.push('      window.__criaAudioEl=a;');
+    lines.push('      var a=window.__criaJarvisAudioEl||new Audio();');
+    lines.push('      window.__criaJarvisAudioEl=a;');
+    lines.push('      window.__criaJarvisDoraAudio=a;');
     lines.push('      try{a.pause();a.onended=null;a.onerror=null;a.onpause=null;}catch(e){}');
     lines.push('      a.setAttribute("playsinline","true");');
     lines.push('      a.src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAAAAAA==";');
