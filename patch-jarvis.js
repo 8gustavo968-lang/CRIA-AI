@@ -88,6 +88,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push('    try{');
     lines.push('      var a=window.__criaAudioEl||new Audio();');
     lines.push('      window.__criaAudioEl=a;');
+    lines.push('      try{a.pause();a.onended=null;a.onerror=null;a.onpause=null;}catch(e){}');
     lines.push('      a.setAttribute("playsinline","true");');
     lines.push('      a.src="data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAAAAAA==";');
     lines.push('      a.volume=0.01;');
@@ -126,10 +127,11 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        var searchQuery = (typeof criaIsSearchIntent === 'function') ? criaIsSearchIntent(text) : null;");
     lines.push("        var webContext = '';");
     lines.push("        if (searchQuery && typeof criaWebSearch === 'function') { try { var webResult = await criaWebSearch(searchQuery); if (webResult) webContext = '\\n\\n[RESULTADOS DE PESQUISA — use as fontes, inclua links e não invente fatos]:\\n' + webResult; } catch(webErr) { console.warn('Pesquisa Dora:',webErr); } }");
-    lines.push("        var hist = [{ role: 'system', text: 'Você é Dora. Fale em português brasileiro informal, com calor, espontaneidade e personalidade. Pode brincar, provocar de leve e usar humor quando combinar; não transforme tudo em piada. Perceba sinais de estresse, irritação, tristeza ou cansaço pelo contexto e pelo jeito de escrever: acolha primeiro, use tom calmo, ofereça escuta ou ajuda prática e não minimize o que a pessoa sente. Não diga que sabe com certeza o sentimento dela; confirme se necessário. Não repita fórmulas prontas nem fale como atendimento automático. Não limite a resposta a poucas frases: pode continuar em várias bolhas usando |||, até 10 quando houver conteúdo real, sem repetição ou enchimento. Escolha a emoção mais adequada, acrescentando ao fim [[DORA:EMOCAO]]: neutral, happy, affectionate, sad, curious, surprised, confident, playful ou calm. Se receber resultados de pesquisa, use-os, forneça links e seja transparente sobre limitações. ' + (window.CRIA_TIME_CONTEXT ? window.CRIA_TIME_CONTEXT() : '') }].concat(messages, [{ role: 'user', text: text + webContext }]);");
+    lines.push("        var hist = [{ role: 'system', text: 'Você é Dora. Fale em português brasileiro informal, com calor, espontaneidade e personalidade. Escreva com ortografia correta e espaçamento normal: nunca separe as letras de uma palavra nem digite palavra por palavra; mantenha a pontuação natural. Pode brincar, provocar de leve e usar humor quando combinar; não transforme tudo em piada. Perceba sinais de estresse, irritação, tristeza ou cansaço pelo contexto e pelo jeito de escrever: acolha primeiro, use tom calmo, ofereça escuta ou ajuda prática e não minimize o que a pessoa sente. Não diga que sabe com certeza o sentimento dela; confirme se necessário. Não repita fórmulas prontas nem fale como atendimento automático. Não limite a resposta a poucas frases: pode continuar em várias bolhas usando |||, até 10 quando houver conteúdo real, sem repetição ou enchimento. Escolha a emoção mais adequada, acrescentando ao fim [[DORA:EMOCAO]]: neutral, happy, affectionate, sad, curious, surprised, confident, playful ou calm. Se receber resultados de pesquisa, use-os, forneça links e seja transparente sobre limitações. ' + (window.CRIA_TIME_CONTEXT ? window.CRIA_TIME_CONTEXT() : '') }].concat(messages, [{ role: 'user', text: text + webContext }]);");
     lines.push("        try { reply = await askCria(hist, { voice: false, image: null }); } catch (e) { reply = 'Tive um problema para responder. Pode tentar novamente?'; }");
     lines.push("        reply = String(reply||'').replace(/\|\|\|/g,' ').replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu, '').replace(/(^|\\s)(:D|:-D|:\\)|;\\)|<3)(?=\\s|$)/gi, ' ').replace(/\\s{2,}/g, ' ').trim() || 'pode repetir?';");
     lines.push("      }");
+    lines.push("      if (window.CRIA_JARVIS_NORMALIZE_TEXT) reply = window.CRIA_JARVIS_NORMALIZE_TEXT(reply);");
     lines.push("      var moodMatch=reply.match(/\[\[DORA:(neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\]\]/i); var chosenMood=moodMatch?moodMatch[1].toLowerCase():'neutral'; reply=reply.replace(/\s*\[\[DORA:(?:neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\]\]/ig,'').trim(); setMood(chosenMood);");
     lines.push("      setMessages(function(prev){ return prev.concat([{ role: 'user', text: text }, { role: 'assistant', text: reply }]); });");
     lines.push("      setCaption(reply.slice(0, 400));");
@@ -160,6 +162,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      var f='';");
     lines.push("      for(var i=ev.resultIndex;i<ev.results.length;i++){ if(ev.results[i].isFinal) f+=ev.results[i][0].transcript; }");
     lines.push("      f=(f||'').trim();");
+    lines.push("      if (window.CRIA_JARVIS_NORMALIZE_TEXT) f = window.CRIA_JARVIS_NORMALIZE_TEXT(f);");
     lines.push("      if(!f) return;");
     lines.push("      var low=f.toLowerCase();");
     lines.push("      if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|pera aí|pera ai|espera|um momento|só um minuto|so um minuto)/.test(low)) { hardStop(); setCaption('claro, pode falar'); return; }");
@@ -182,8 +185,8 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        {imgUrl ? (<img src={imgUrl} alt='gerada' style={{ maxWidth:'100%', borderRadius:12, border:'1px solid #333' }} />) : null}");
     lines.push("        <form onSubmit={jSend} style={{ display:'flex', gap:4, width:'calc(100vw - 48px)', maxWidth:'calc(100vw - 48px)', minWidth:0, boxSizing:'border-box', alignItems:'center' }}>");
     lines.push("          <input value={jInput} onChange={function(e){ setJInput(e.target.value); }} placeholder='digite aqui...' style={{ flex:'1 1 0%', minWidth:0, width:0, boxSizing:'border-box', background:'#0c0c0e', border:'1px solid #222', borderRadius:14, padding:'12px 8px', color:'#f2f2f4', outline:'none', fontSize:14 }} />");
-    lines.push("          <button type='button' onClick={hardStop} style={{ background:'#333', border:'none', borderRadius:14, padding:'12px 8px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>PARA</button>");
-    lines.push("          <button type='submit' style={{ background:'#e63946', border:'none', borderRadius:14, padding:'12px 9px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>GO</button>");
+    lines.push("          <button type='button' onClick={hardStop} style={{ background:'#333', border:'none', borderRadius:14, padding:'12px 8px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>PARAR</button>");
+    lines.push("          <button type='submit' style={{ background:'#e63946', border:'none', borderRadius:14, padding:'12px 9px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>ENVIAR</button>");
     lines.push("        </form>");
     lines.push("      </div>");
     lines.push("    </main>");
