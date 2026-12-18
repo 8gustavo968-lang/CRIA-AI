@@ -1,11 +1,11 @@
-/* CRIA JARVIS VOICE V5
+/* CRIA JARVIS VOICE V6
    Google/Android SpeechSynthesis + Kokoro pf_dora with independent selection.
 */
 window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   try {
     if (typeof html !== "string" || html.indexOf("function JarvisPanel") < 0) return html;
-    if (html.indexOf("CRIA_JARVIS_DORA_V5") < 0) {
-      var helper = String.raw`/* CRIA_JARVIS_DORA_V5 */
+    if (html.indexOf("CRIA_JARVIS_DORA_V6") < 0) {
+      var helper = String.raw`/* CRIA_JARVIS_DORA_V6 */
 (function(){
   function safeGet(k, fallback){try{var v=localStorage.getItem(k);return v===null?(fallback||""):v;}catch(e){return fallback||"";}}
   function safeSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
