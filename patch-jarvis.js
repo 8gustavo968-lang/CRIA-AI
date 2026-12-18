@@ -117,11 +117,11 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        if (window.CRIA_JARVIS_SPEAK) {");
     lines.push("          await window.CRIA_JARVIS_SPEAK(reply, chosenMood);");
     lines.push("          setSpeaking(false);");
-    lines.push("        } else if (window.speechSynthesis) {");
+    lines.push("        } else if (false) {");
     lines.push("          var u = new SpeechSynthesisUtterance(reply.slice(0,500)); u.lang='pt-BR';");
     lines.push("          u.onend = function(){ setSpeaking(false); };");
     lines.push("          u.onerror = function(){ setSpeaking(false); };");
-    lines.push("          window.speechSynthesis.speak(u);");
+    lines.push("          // Generic Android/Google speech disabled; Dora TTS only.");
     lines.push("        } else { setSpeaking(false); }");
     lines.push("      } catch (e) { setSpeaking(false); }");
     lines.push("    } finally { setLoading(false); busyRef.current = false; }");
