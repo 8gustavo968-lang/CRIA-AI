@@ -146,7 +146,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("          u.onerror = function(){ setSpeaking(false); };");
     lines.push("          // Generic Android/Google speech disabled; Dora TTS only.");
     lines.push("        } else { setSpeaking(false); }");
-    lines.push("      } catch (e) { setSpeaking(false); setCaption('Falha na voz: ' + (e && e.message ? e.message : String(e))); console.error('Jarvis voice error:', e); }");
+    lines.push("      } catch (e) { var doraError=window.__criaJarvisVoiceError?('Dora: '+window.__criaJarvisVoiceError+' | '):''; setSpeaking(false); setCaption(doraError+'Falha na voz: '+(e && e.message ? e.message : String(e))); console.error('Jarvis voice error:', e); }");
     lines.push("    } finally { setLoading(false); busyRef.current = false; }");
     lines.push("  }");
     lines.push("  function jSend(e){ if(e&&e.preventDefault)e.preventDefault(); unlockJarvisAudio(); var t=(jInput||'').trim(); if(!t)return; setJInput(''); jReply(t); }");
