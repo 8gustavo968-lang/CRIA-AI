@@ -25,13 +25,12 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     return headers;
   };
   window.CRIA_JARVIS_GET_VOICE=function(){
-    var mode=safeGet("cria_jarvis_voice_engine","dora").toLowerCase();
-    return mode==="google"?"google":"dora";
+    safeSet("cria_jarvis_voice_engine","dora");
+    return "dora";
   };
-  window.CRIA_JARVIS_SET_VOICE=function(mode){
-    mode=String(mode||"").toLowerCase()==="google"?"google":"dora";
-    safeSet("cria_jarvis_voice_engine",mode);
-    return mode;
+  window.CRIA_JARVIS_SET_VOICE=function(){
+    safeSet("cria_jarvis_voice_engine","dora");
+    return "dora";
   };
   window.CRIA_TTS_CONFIGURE=function(){
     for(var n=1;n<=3;n++){
