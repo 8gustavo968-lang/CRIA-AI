@@ -4,8 +4,6 @@ window.CRIA_PATCH_UI = function(html) {
     html = html.replace(/\/\*\s*CRIA_JARVIS_PANEL\s*\*\//g, '');
     html = html.replace(/\/conectar[^\n]*/gi, '');
 
-    html = html.replace(/<style id="cria-text-spacing-fix">[\s\S]*?<\/style>/g, "");
-    html = html.replace("</head>", '<style id="cria-text-spacing-fix">html,body,body *{letter-spacing:0!important;word-spacing:0!important;font-kerning:normal!important;font-variant-ligatures:normal!important;text-rendering:auto!important}input,textarea,button{letter-spacing:0!important;word-spacing:0!important}</style></head>');
     if (html.indexOf('CRIA_UI_RED_V3') >= 0) return html;
 
     html = html.replace('<title>Cria</title>', '<title>Cria</title><!-- CRIA_UI_RED_V3 -->');
