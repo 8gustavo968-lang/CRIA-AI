@@ -179,10 +179,10 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       audio.preload="auto";
       audio.src=url;
       audio.volume=0.95;
-      try{audio.load();}catch(loadError){}
       audio.onended=function(){finish();};
       audio.onerror=function(){finish(new Error("O navegador não conseguiu reproduzir o áudio da Dora."));};
       audio.onpause=function(){if(token!==window.__criaJarvisSpeakToken)finish();};
+      try{audio.load();}catch(loadError){}
       try{
         var started=audio.play();
         if(started&&typeof started.catch==="function")started.catch(function(error){finish(error||new Error("Reprodução bloqueada pelo navegador."));});
@@ -231,7 +231,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       voices.filter(function(v){return /^pt([-_]|$)/i.test(v.lang||"");})[0]||null;
     return new Promise(function(resolve,reject){
       if(token!==window.__criaJarvisSpeakToken){resolve();return;}
-      window.speechSynthesis.cancel();
+      var synth=window.speechSynthesis;
+      synth.cancel();
       var utterance=new SpeechSynthesisUtterance(text.slice(0,7000));
       window.__criaGoogleJarvisUtterance=utterance;
       utterance.lang="pt-BR";
@@ -239,17 +240,30 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       utterance.pitch=1.08;
       utterance.volume=1;
       if(selected)utterance.voice=selected;
-      utterance.onstart=function(){window.__criaJarvisEnergy=0.22;};
-      utterance.onboundary=function(){window.__criaJarvisEnergy=0.34;};
-      utterance.onend=function(){window.__criaJarvisEnergy=0;window.__criaGoogleJarvisUtterance=null;resolve();};
-      utterance.onerror=function(event){
+      var finished=false;
+      function finish(error){
+        if(finished)return;
+        finished=true;
+        clearTimeout(watchdog);
         window.__criaJarvisEnergy=0;
         window.__criaGoogleJarvisUtterance=null;
         if(token!==window.__criaJarvisSpeakToken)resolve();
-        else reject(new Error("A voz Google/Android falhou: "+(event&&event.error?event.error:"erro de reprodução")));
+        else if(error)reject(error);
+        else resolve();
+      }
+      var watchdog=setTimeout(function(){
+        finish(new Error("A voz de reserva não respondeu após 30 segundos."));
+        try{synth.cancel();}catch(e){}
+      },30000);
+      utterance.onstart=function(){window.__criaJarvisEnergy=0.22;};
+      utterance.onboundary=function(){window.__criaJarvisEnergy=0.34;};
+      utterance.onend=function(){finish();};
+      utterance.onerror=function(event){
+        finish(new Error("A voz Google/Android falhou: "+(event&&event.error?event.error:"erro de reprodução")));
       };
-      try{window.speechSynthesis.resume();window.speechSynthesis.speak(utterance);}
-      catch(error){reject(error);}
+      try{synth.resume();synth.speak(utterance);}
+      catch(error){finish(error);}
+
     });
   }
 
