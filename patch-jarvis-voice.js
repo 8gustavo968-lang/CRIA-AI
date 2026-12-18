@@ -31,7 +31,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       "   audioUrl=result.result_url;",
       "  }",
       "  var old=window.__criaJarvisDoraAudio;if(old){try{old.pause();old.currentTime=0;}catch(e){}}",
-      "  var audio=new Audio();audio.crossOrigin='anonymous';audio.src=audioUrl;window.__criaJarvisDoraAudio=audio;audio.volume=0.95;window.__criaJarvisEnergy=0;\n  var audioCtx=null, analyser=null, source=null, meterRaf=0;\n  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=256;source=audioCtx.createMediaElementSource(audio);source.connect(analyser);analyser.connect(audioCtx.destination);var bins=new Uint8Array(analyser.frequencyBinCount);var meter=function(){if(!analyser||audio.paused){window.__criaJarvisEnergy=0;return;}analyser.getByteFrequencyData(bins);var sum=0;for(var z=2;z<Math.min(24,bins.length);z++)sum+=bins[z];window.__criaJarvisEnergy=Math.min(1,(sum/22)/115);meterRaf=requestAnimationFrame(meter);};audio.addEventListener('play',function(){if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();meter();});}}catch(ex){window.__criaJarvisEnergy=0;}",
+      "  var audio=new Audio();audio.crossOrigin='anonymous';audio.src=audioUrl;window.__criaJarvisDoraAudio=audio;audio.volume=0.95;audio.playbackRate=1.03;audio.preservesPitch=false;audio.mozPreservesPitch=false;audio.webkitPreservesPitch=false;window.__criaJarvisEnergy=0;\n  var audioCtx=null, analyser=null, source=null, meterRaf=0;\n  try{var AC=window.AudioContext||window.webkitAudioContext;if(AC){audioCtx=new AC();analyser=audioCtx.createAnalyser();analyser.fftSize=256;source=audioCtx.createMediaElementSource(audio);source.connect(analyser);analyser.connect(audioCtx.destination);var bins=new Uint8Array(analyser.frequencyBinCount);var meter=function(){if(!analyser||audio.paused){window.__criaJarvisEnergy=0;return;}analyser.getByteFrequencyData(bins);var sum=0;for(var z=2;z<Math.min(24,bins.length);z++)sum+=bins[z];window.__criaJarvisEnergy=Math.min(1,(sum/22)/115);meterRaf=requestAnimationFrame(meter);};audio.addEventListener('play',function(){if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();meter();});}}catch(ex){window.__criaJarvisEnergy=0;}",
       "  await audio.play();",
       "  await new Promise(function(resolve,reject){audio.onended=resolve;audio.onpause=resolve;audio.onerror=function(){reject(new Error('O navegador não conseguiu reproduzir o áudio gerado.'));};});",
       "  cancelAnimationFrame(meterRaf);window.__criaJarvisEnergy=0;try{if(audioCtx)audioCtx.close();}catch(e){}if(audioUrl.indexOf('blob:')===0)try{URL.revokeObjectURL(audioUrl);}catch(e){}",
@@ -39,7 +39,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       " }catch(err){",
       "  console.error('Jarvis Dora:',err);",
       "  if(typeof window.CRIA_SPEAK==='function'){await window.CRIA_SPEAK(t);return;}",
-      "  if(window.speechSynthesis){window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=0.94;u.pitch=1.12;window.speechSynthesis.speak(u);}",
+      "  if(window.speechSynthesis){window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.lang='pt-BR';u.rate=0.94;u.pitch=1.18;window.speechSynthesis.speak(u);}",
       "  alert('A voz Dora não conseguiu conectar: '+(err&&err.message?err.message:String(err)));",
       " }",
       "};"
