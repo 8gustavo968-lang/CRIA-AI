@@ -123,6 +123,8 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    if (listening && recogRef.current) { try{recogRef.current.stop();}catch(e){} setListening(false); return; }");
     lines.push("    var r = new SR(); r.lang='pt-BR'; r.continuous=true; r.interimResults=true;");
     lines.push("    r.onresult=function(ev){");
+    lines.push("      var partial=''; for(var k=ev.resultIndex;k<ev.results.length;k++){ partial+=ev.results[k][0].transcript+' '; }");
+    lines.push("      if(/\\b(pera aí|pera ai|espera|um momento|só um minuto|so um minuto)\\b/i.test(partial)){ hardStop(); setCaption('claro, pode falar'); }");
     lines.push("      var f='';");
     lines.push("      for(var i=ev.resultIndex;i<ev.results.length;i++){ if(ev.results[i].isFinal) f+=ev.results[i][0].transcript; }");
     lines.push("      f=(f||'').trim();");
@@ -142,7 +144,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      <div style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:16, padding:24, width:'100%', maxWidth:440 }}>");
     lines.push("        <div onClick={toggleLive} style={{ width:220, height:220, position:'relative', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>");
     lines.push("          <canvas ref={canvasRef} style={{ position:'absolute', inset:0, width:'100%', height:'100%', borderRadius:'50%' }} />");
-    lines.push("          <div style={{ position:'relative', zIndex:2, fontSize:11, letterSpacing:3, color:'#ff6b6b', fontWeight:600, textTransform:'uppercase', textShadow:'0 0 12px rgba(230,57,70,0.8)', pointerEvents:'none' }}>{statusLabel}</div>");
+    lines.push("          <div style={{ position:'relative', zIndex:2, display:'flex', flexDirection:'column', alignItems:'center', gap:7, pointerEvents:'none' }}><span style={{fontSize:25,filter:'drop-shadow(0 0 9px rgba(255,90,100,.8))',transform:speaking?'scale(1.18)':listening?'scale(1.08)':'scale(1)',transition:'transform .18s ease'}}>{mood==='happy'?'☺':mood==='soft'?'☻':mood==='surprised'?'◉':speaking?'◌':'•'}</span><span style={{fontSize:11,letterSpacing:3,color:'#ff6b6b',fontWeight:600,textTransform:'uppercase',textShadow:'0 0 12px rgba(230,57,70,0.8)'}}>{statusLabel}</span></div>");
     lines.push("        </div>");
     lines.push("        <div style={{ color:'#ff6b6b', fontSize:15, textAlign:'center', minHeight:48, maxWidth:'92%', whiteSpace:'pre-wrap', wordBreak:'break-word' }}>{caption || (listening ? 'ouvindo...' : 'toque no anel ou digite')}</div>");
     lines.push("        {imgUrl ? (<img src={imgUrl} alt='gerada' style={{ maxWidth:'100%', borderRadius:12, border:'1px solid #333' }} />) : null}");
