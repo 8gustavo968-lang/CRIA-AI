@@ -93,7 +93,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    busyRef.current = true; setLoading(true); setCaption('estou pensando...'); setImgUrl('');");
     lines.push("    var reply = '';");
     lines.push("    try {");
-    lines.push("      if (window.CRIA_JARVIS_SMART) {");
+    lines.push("      if (window.CRIA_JARVIS_SMART && !(typeof criaIsSearchIntent === 'function' && criaIsSearchIntent(text))) {");
     lines.push("        var smart = await window.CRIA_JARVIS_SMART(text);");
     lines.push("        if (smart && smart.silent) { setCaption(smart.text||'ok'); setLoading(false); busyRef.current=false; return; }");
     lines.push("        reply = (smart && smart.text) ? smart.text : 'pode repetir?';");
@@ -127,7 +127,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  function toggleLive(){");
     lines.push("    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;");
     lines.push("    if (!SR) { setCaption('sem microfone'); return; }");
-    lines.push("    if (listening && recogRef.current) { try{recogRef.current.stop();}catch(e){} setListening(false); return; }");
+    lines.push("    if (listening && recogRef.current) { var oldRec=recogRef.current; recogRef.current=null; try{oldRec.stop();}catch(e){} setListening(false); return; }");
     lines.push("    var r = new SR(); r.lang='pt-BR'; r.continuous=true; r.interimResults=true;");
     lines.push("    r.onresult=function(ev){");
     lines.push("      var partial=''; for(var k=ev.resultIndex;k<ev.results.length;k++){ partial+=ev.results[k][0].transcript+' '; }");
@@ -140,8 +140,8 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|pera aí|pera ai|espera|um momento|só um minuto|so um minuto)/.test(low)) { hardStop(); setCaption('claro, pode falar'); return; }");
     lines.push("      jReply(f);");
     lines.push("    };");
-    lines.push("    r.onerror=function(){ setListening(false); };");
-    lines.push("    r.onend=function(){ if(listening&&recogRef.current===r){ try{r.start();}catch(e){setListening(false);} } else setListening(false); };");
+    lines.push("    r.onerror=function(){ if(recogRef.current===r)recogRef.current=null; setListening(false); };");
+    lines.push("    r.onend=function(){ if(recogRef.current===r){ try{r.start();}catch(e){recogRef.current=null;setListening(false);} } else setListening(false); };");
     lines.push("    recogRef.current=r; try{ r.start(); setListening(true);}catch(e){setListening(false);}");
     lines.push("  }");
     lines.push("  var statusLabel = listening ? 'ouvindo' : loading ? 'pensando' : speaking ? 'falando' : 'toque';");
