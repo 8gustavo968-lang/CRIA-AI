@@ -13,7 +13,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     }
     if (html.indexOf('function JarvisPanel') >= 0) html = html.replace(/function JarvisPanel[\s\S]*?\n\}\n(?=function )/m, '');
     var lines = [];
-    lines.push("/* CRIA_JARVIS_V180 */");
+    lines.push("/* CRIA_JARVIS_V181 */");
     lines.push("function JarvisPanel({ messages, setMessages, askCria, loading, setLoading }) {");
     lines.push("  const [jInput, setJInput] = useState('');");
     lines.push("  const [caption, setCaption] = useState('');");
@@ -107,7 +107,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        if (searchQuery && typeof criaWebSearch === 'function') { try { var webResult = await criaWebSearch(searchQuery); if (webResult) webContext = '\\n\\n[RESULTADOS DE PESQUISA — use as fontes, inclua links e não invente fatos]:\\n' + webResult; } catch(webErr) { console.warn('Pesquisa Dora:',webErr); } }");
     lines.push("        var hist = [{ role: 'system', text: 'Você é Dora. Fale em português brasileiro informal, com calor, espontaneidade e personalidade. Pode brincar, provocar de leve e usar humor quando combinar; não transforme tudo em piada. Perceba sinais de estresse, irritação, tristeza ou cansaço pelo contexto e pelo jeito de escrever: acolha primeiro, use tom calmo, ofereça escuta ou ajuda prática e não minimize o que a pessoa sente. Não diga que sabe com certeza o sentimento dela; confirme se necessário. Não repita fórmulas prontas nem fale como atendimento automático. Não limite a resposta a poucas frases: pode continuar em várias bolhas usando |||, até 10 quando houver conteúdo real, sem repetição ou enchimento. Escolha a emoção mais adequada, acrescentando ao fim [[DORA:EMOCAO]]: neutral, happy, affectionate, sad, curious, surprised, confident, playful ou calm. Se receber resultados de pesquisa, use-os, forneça links e seja transparente sobre limitações. ' + (window.CRIA_TIME_CONTEXT ? window.CRIA_TIME_CONTEXT() : '') }].concat(messages, [{ role: 'user', text: text + webContext }]);");
     lines.push("        try { reply = await askCria(hist, { voice: false, image: null }); } catch (e) { reply = 'Tive um problema para responder. Pode tentar novamente?'; }");
-    lines.push("        reply = String(reply||'').split('|||')[0].replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu, '').replace(/(^|\\s)(:D|:-D|:\\)|;\\)|<3)(?=\\s|$)/gi, ' ').replace(/\\s{2,}/g, ' ').trim() || 'pode repetir?';");
+    lines.push("        reply = String(reply||'').replace(/\|\|\|/g,' ').replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu, '').replace(/(^|\\s)(:D|:-D|:\\)|;\\)|<3)(?=\\s|$)/gi, ' ').replace(/\\s{2,}/g, ' ').trim() || 'pode repetir?';");
     lines.push("      }");
     lines.push("      var moodMatch=reply.match(/\[\[DORA:(neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\]\]/i); var chosenMood=moodMatch?moodMatch[1].toLowerCase():'neutral'; reply=reply.replace(/\s*\[\[DORA:(?:neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\]\]/ig,'').trim(); setMood(chosenMood);");
     lines.push("      setMessages(function(prev){ return prev.concat([{ role: 'user', text: text }, { role: 'assistant', text: reply }]); });");
