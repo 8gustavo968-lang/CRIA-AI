@@ -90,6 +90,7 @@ window.CRIA_PATCH_TIME_NOTIFY = function(html) {
 
   function sendDoraMessage(text,title){
     try{doraToast(title||'Dora',String(text));}catch(e){}
+    try{if(document.hidden)window.CRIA_NOTIFY('Dora chama você, chefe','Chefe, '+String(text));}catch(e){}
     try{window.dispatchEvent(new CustomEvent('cria:dora-message',{detail:{text:String(text),title:title||'Dora'}}));}catch(e){}
   }
   function check(){
