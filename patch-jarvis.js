@@ -158,10 +158,10 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        </div>");
     lines.push("        <div style={{ color:'#ff6b6b', fontSize:15, textAlign:'center', minHeight:48, maxWidth:'92%', whiteSpace:'pre-wrap', wordBreak:'break-word' }}>{caption || (listening ? 'ouvindo...' : 'toque no anel ou digite')}</div>");
     lines.push("        {imgUrl ? (<img src={imgUrl} alt='gerada' style={{ maxWidth:'100%', borderRadius:12, border:'1px solid #333' }} />) : null}");
-    lines.push("        <form onSubmit={jSend} style={{ display:'flex', gap:6, width:'100%', maxWidth:'100%', minWidth:0, boxSizing:'border-box', alignItems:'center' }}>");
-    lines.push("          <input value={jInput} onChange={function(e){ setJInput(e.target.value); }} placeholder='digite aqui...' style={{ flex:'1 1 0%', minWidth:0, width:0, boxSizing:'border-box', background:'#0c0c0e', border:'1px solid #222', borderRadius:14, padding:'12px 10px', color:'#f2f2f4', outline:'none', fontSize:14 }} />");
-    lines.push("          <button type='button' onClick={hardStop} style={{ background:'#333', border:'none', borderRadius:14, padding:'12px 10px', flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>PARA</button>");
-    lines.push("          <button type='submit' style={{ background:'#e63946', border:'none', borderRadius:14, padding:'12px 12px', flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>GO</button>");
+    lines.push("        <form onSubmit={jSend} style={{ display:'flex', gap:4, width:'calc(100vw - 48px)', maxWidth:'calc(100vw - 48px)', minWidth:0, boxSizing:'border-box', alignItems:'center' }}>");
+    lines.push("          <input value={jInput} onChange={function(e){ setJInput(e.target.value); }} placeholder='digite aqui...' style={{ flex:'1 1 0%', minWidth:0, width:0, boxSizing:'border-box', background:'#0c0c0e', border:'1px solid #222', borderRadius:14, padding:'12px 8px', color:'#f2f2f4', outline:'none', fontSize:14 }} />");
+    lines.push("          <button type='button' onClick={hardStop} style={{ background:'#333', border:'none', borderRadius:14, padding:'12px 8px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>PARA</button>");
+    lines.push("          <button type='submit' style={{ background:'#e63946', border:'none', borderRadius:14, padding:'12px 9px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>GO</button>");
     lines.push("        </form>");
     lines.push("      </div>");
     lines.push("    </main>");
