@@ -114,6 +114,26 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     return parts;
   }
 
+  function saveDoraTtsStatus(info){
+    try{
+      info.checkedAt=new Date().toISOString();
+      window.__criaDoraTtsStatus=info;
+      safeSet("cria_jarvis_tts_status",JSON.stringify(info));
+    }catch(e){}
+  }
+  function readDoraRateHeaders(response){
+    function read(name){try{return response.headers.get(name);}catch(e){return null;}}
+    return {
+      rateLimit:read("X-RateLimit-Limit"),
+      rateRemaining:read("X-RateLimit-Remaining"),
+      rateReset:read("X-RateLimit-Reset")
+    };
+  }
+  window.CRIA_JARVIS_TTS_STATUS=function(){
+    try{return JSON.parse(safeGet("cria_jarvis_tts_status","null"))||window.__criaDoraTtsStatus||null;}
+    catch(e){return window.__criaDoraTtsStatus||null;}
+  };
+
   async function createDoraAudio(text,token){
     var payload=JSON.stringify({
       model:"kokoro",
@@ -133,16 +153,35 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       if(response.status===429&&attempt<attempts-1)await new Promise(function(resolve){setTimeout(resolve,350);});
     }
     if(!response.ok){
-      var message="";
-      try{var errorData=await response.json();message=errorData.detail||errorData.error||errorData.message||JSON.stringify(errorData);}
-      catch(e){try{message=await response.text();}catch(ex){}}
-      throw new Error("TTS.ai HTTP "+response.status+(message?" — "+message.slice(0,180):""));
+      var message="",errorData=null,errorCode="";
+      try{
+        errorData=await response.json();
+        var bodyError=errorData&&errorData.error;
+        errorCode=(bodyError&&typeof bodyError==="object"?(bodyError.code||""):bodyError)||errorData.code||"";
+        message=(bodyError&&typeof bodyError==="object"?(bodyError.message||""):"")||errorData.detail||errorData.message||String(bodyError||"")||JSON.stringify(errorData);
+      }catch(e){try{message=await response.text();}catch(ex){}}
+      var category=response.status===402||errorCode==="insufficient_credits"?"character_limit_reached":
+        response.status===429||errorCode==="rate_limited"?"request_rate_limit":
+        response.status===401||response.status===403?"authentication_or_permission":"api_error";
+      saveDoraTtsStatus(Object.assign({state:category,httpStatus:response.status,errorCode:String(errorCode||""),message:String(message||"").slice(0,220),creditsRemaining:errorData&&errorData.credits_available!=null?errorData.credits_available:null},readDoraRateHeaders(response)));
+      var label=category==="character_limit_reached"?"A cota de caracteres da Dora foi atingida.":
+        category==="request_rate_limit"?"A Dora atingiu o limite temporário de requisições.":
+        category==="authentication_or_permission"?"A chave ou a permissão da Dora foi recusada.":"A API da Dora retornou um erro.";
+      throw new Error(label+" TTS.ai HTTP "+response.status+(message?" — "+String(message).slice(0,180):""));
     }
     var type=(response.headers.get("content-type")||"").toLowerCase();
     if(type.indexOf("audio/")>=0||type.indexOf("octet-stream")>=0){
+      saveDoraTtsStatus(Object.assign({state:"last_request_succeeded",httpStatus:response.status,creditsRemaining:null,creditsKnown:false},readDoraRateHeaders(response)));
       return URL.createObjectURL(await response.blob());
     }
     var job=await response.json();
+    saveDoraTtsStatus(Object.assign({
+      state:job.credits_remaining===0?"character_limit_reached":"last_request_succeeded",
+      httpStatus:response.status,
+      creditsRemaining:job.credits_remaining==null?null:Number(job.credits_remaining),
+      creditsUsed:job.credits_used==null?null:Number(job.credits_used),
+      creditsKnown:job.credits_remaining!=null
+    },readDoraRateHeaders(response)));
     if(job.result_url)return job.result_url;
     if(!job.uuid)throw new Error(job.detail||job.error||"A API não retornou o identificador do áudio.");
     var result=null;
