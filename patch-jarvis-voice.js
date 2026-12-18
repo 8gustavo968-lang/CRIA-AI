@@ -52,27 +52,27 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       "    }",
       "  }",
       "};"
-    ].join("\\n");
+    ].join("\n");
 
     if (html.indexOf("function JarvisPanel") >= 0) {
-      html = html.replace("function JarvisPanel", helper + "\\nfunction JarvisPanel");
+      html = html.replace("function JarvisPanel", helper + "\nfunction JarvisPanel");
     } else {
       console.warn("JarvisPanel não encontrado; voz Dora não foi conectada.");
       return html;
     }
 
-    var oldSpeak = "if (window.CRIA_SPEAK) {\\n          await window.CRIA_SPEAK(reply);\\n          setSpeaking(false);\\n        } else if (window.speechSynthesis) {";
-    var newSpeak = "if (window.CRIA_JARVIS_SPEAK) {\\n          await window.CRIA_JARVIS_SPEAK(reply);\\n          setSpeaking(false);\\n        } else if (window.speechSynthesis) {";
+    var oldSpeak = "if (window.CRIA_SPEAK) {\n          await window.CRIA_SPEAK(reply);\n          setSpeaking(false);\n        } else if (window.speechSynthesis) {";
+    var newSpeak = "if (window.CRIA_JARVIS_SPEAK) {\n          await window.CRIA_JARVIS_SPEAK(reply);\n          setSpeaking(false);\n        } else if (window.speechSynthesis) {";
     if (html.indexOf(oldSpeak) >= 0) html = html.replace(oldSpeak,newSpeak);
     else console.warn("Ponto de fala do Jarvis não encontrado; revise a integração.");
 
     html = html.replace(
-      "function hardStop(){\\n    try { if (window.CRIA_STOP_SPEAK)",
-      "function hardStop(){\\n    try { if (window.CRIA_JARVIS_STOP) window.CRIA_JARVIS_STOP(); } catch(e){}\\n    try { if (window.CRIA_STOP_SPEAK)"
+      "function hardStop(){\n    try { if (window.CRIA_STOP_SPEAK)",
+      "function hardStop(){\n    try { if (window.CRIA_JARVIS_STOP) window.CRIA_JARVIS_STOP(); } catch(e){}\n    try { if (window.CRIA_STOP_SPEAK)"
     );
 
     var stopButton = "<button type='button' onClick={hardStop}";
-    var voiceButton = "<button type='button' onClick={function(){if(window.CRIA_JARVIS_SPEAK)window.CRIA_JARVIS_SPEAK('Olá! Eu sou a Dora, a nova voz do Jarvis. Como posso ajudar você hoje?');}} style={{ background:'#252525', border:'1px solid #555', borderRadius:14, padding:'12px 10px', color:'#fff', fontWeight:700 }}>VOZ</button>\\n          " + stopButton;
+    var voiceButton = "<button type='button' onClick={function(){if(window.CRIA_JARVIS_SPEAK)window.CRIA_JARVIS_SPEAK('Olá! Eu sou a Dora, a nova voz do Jarvis. Como posso ajudar você hoje?');}} style={{ background:'#252525', border:'1px solid #555', borderRadius:14, padding:'12px 10px', color:'#fff', fontWeight:700 }}>VOZ</button>\n          " + stopButton;
     if (html.indexOf(stopButton) >= 0) html = html.replace(stopButton,voiceButton);
 
   } catch(e) { console.warn("CRIA_PATCH_JARVIS_VOICE",e); }
