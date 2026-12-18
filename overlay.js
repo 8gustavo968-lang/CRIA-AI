@@ -174,19 +174,69 @@
   bar.appendChild(btn("Anexo", "Arquivo", function () { fileInput.click(); }));
 
 
-  // Dora Live: bolha circular + compartilhamento de tela.
-  var liveStream=null,liveVideo=null,livePanel=null;
+  // Dora Live em tela cheia, com captura periódica após autorização explícita.
+  var liveStream=null,liveVideo=null,livePanel=null,liveTimer=null,liveBusy=false,liveCount=0;
   var orb=el("button",{display:"flex",alignItems:"center",justifyContent:"center",position:"fixed",right:"18px",bottom:"24px",zIndex:"2147483647",width:"66px",height:"66px",borderRadius:"50%",border:"1px solid rgba(255,110,120,.9)",background:"radial-gradient(circle at 35% 30%,#ff9aa2 0%,#e63946 32%,#470810 72%,#09090d 100%)",boxShadow:"0 0 12px #e63946,0 0 32px rgba(230,57,70,.65)",color:"#fff",fontSize:"10px",fontWeight:"800",letterSpacing:"1px",cursor:"pointer",animation:"criaOrbPulse 2s ease-in-out infinite",touchAction:"none"},"DORA");
   var orbStyle=el("style",null,"@keyframes criaOrbPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07);filter:brightness(1.25)}}");document.head.appendChild(orbStyle);
-  function liveBtn(label,fn){var b=el("button",{display:"block",width:"100%",padding:"11px",marginTop:"8px",borderRadius:"11px",border:"1px solid #38303a",background:"#191218",color:"#fff",fontSize:"13px",fontWeight:"700"},label);b.onclick=fn;return b;}
-  function stopLive(){if(liveStream){liveStream.getTracks().forEach(function(t){t.stop();});liveStream=null;}if(liveVideo){liveVideo.srcObject=null;liveVideo=null;}if(livePanel){var s=livePanel.querySelector("#cria-live-state");if(s)s.textContent="Compartilhamento encerrado.";}}
-  function analyzeLive(){if(!liveStream||!liveVideo){alert("Primeiro toque em Compartilhar tela.");return;}try{var c=document.createElement("canvas");c.width=640;c.height=360;c.getContext("2d").drawImage(liveVideo,0,0,640,360);var frame=c.toDataURL("image/jpeg",.72);var fs=document.querySelectorAll("iframe"),w=null;for(var i=0;i<fs.length;i++){try{if(fs[i].contentWindow){w=fs[i].contentWindow;break;}}catch(e){}}if(!w){alert("Conversa da Dora não encontrada.");return;}w.dispatchEvent(new CustomEvent("cria:live-frame",{detail:{image:frame,text:"Analise esta captura da minha tela e me ajude com o que estou fazendo. Descreva apenas o que conseguir identificar."}}));var s=livePanel.querySelector("#cria-live-state");s.textContent="Captura enviada para Dora analisar.";}catch(e){alert("Falha ao capturar: "+(e.message||e));}}
-  function openLive(){if(livePanel){livePanel.remove();livePanel=null;return;}livePanel=el("div",{position:"fixed",right:"14px",bottom:"100px",zIndex:"2147483001",width:"min(290px,calc(100vw - 36px))",padding:"14px",borderRadius:"18px",background:"rgba(12,10,15,.97)",border:"1px solid rgba(230,57,70,.55)",boxShadow:"0 12px 40px #000",color:"#fff",fontFamily:"system-ui"});livePanel.appendChild(el("div",{fontSize:"14px",fontWeight:"800",color:"#ff737d"},"DORA LIVE"));livePanel.appendChild(el("div",{fontSize:"12px",lineHeight:"1.5",color:"#c6bdc5",marginTop:"6px"},"Compartilhe sua tela e peça uma análise quando precisar."));livePanel.appendChild(el("div",{id:"cria-live-state",fontSize:"11px",color:"#a9a0aa",marginTop:"9px"},"Aguardando compartilhamento."));livePanel.appendChild(liveBtn("COMPARTILHAR TELA",async function(){if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){livePanel.querySelector("#cria-live-state").textContent="Captura de tela não disponível neste navegador. Para sobrepor outros apps, será necessário um app Android nativo.";return;}try{liveStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:8},audio:false});liveVideo=document.createElement("video");liveVideo.muted=true;liveVideo.playsInline=true;liveVideo.srcObject=liveStream;await liveVideo.play();livePanel.querySelector("#cria-live-state").textContent="Tela compartilhada. Toque em Analisar agora.";liveStream.getVideoTracks()[0].addEventListener("ended",stopLive);}catch(e){livePanel.querySelector("#cria-live-state").textContent="Compartilhamento cancelado/bloqueado: "+(e.message||e);}}));livePanel.appendChild(liveBtn("ANALISAR AGORA",analyzeLive));livePanel.appendChild(liveBtn("ENCERRAR COMPARTILHAMENTO",stopLive));livePanel.appendChild(liveBtn("FECHAR",function(){livePanel.remove();livePanel=null;}));document.body.appendChild(livePanel);}
-  orb.onclick=openLive;var drag=null;orb.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY,right:18,bottom:24,moved:false};orb.setPointerCapture(e.pointerId);});orb.addEventListener("pointermove",function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>8)drag.moved=true;if(drag.moved){orb.style.right=Math.max(4,drag.right-dx)+"px";orb.style.bottom=Math.max(4,drag.bottom-dy)+"px";}});orb.addEventListener("pointerup",function(){if(drag&&drag.moved){orb.onclick=null;setTimeout(function(){orb.onclick=openLive;},180);}drag=null;});document.body.appendChild(orb);
+  function liveBtn(label,fn){var b=el("button",{display:"block",width:"100%",maxWidth:"320px",padding:"14px",margin:"8px auto",borderRadius:"14px",border:"1px solid rgba(255,100,115,.45)",background:"#241016",color:"#fff",fontSize:"14px",fontWeight:"800"},label);b.onclick=fn;return b;}
+  function liveStatus(t){var s=livePanel&&livePanel.querySelector("#cria-live-state");if(s)s.textContent=t;}
+  function captureLiveFrame(){
+    if(!liveStream||!liveVideo||liveBusy||!livePanel)return;
+    try{
+      var track=liveStream.getVideoTracks()[0];if(!track||track.readyState!=="live")return;
+      var c=document.createElement("canvas");c.width=640;c.height=360;c.getContext("2d").drawImage(liveVideo,0,0,640,360);
+      var frame=c.toDataURL("image/jpeg",.58);
+      var fs=document.querySelectorAll("iframe"),w=null;
+      for(var i=0;i<fs.length;i++){try{if(fs[i].contentWindow){w=fs[i].contentWindow;break;}}catch(e){}}
+      if(!w){liveStatus("Não encontrei a janela da Dora.");return;}
+      liveBusy=true;liveCount++;
+      w.dispatchEvent(new CustomEvent("cria:live-frame",{detail:{image:frame,text:"MODO LIVE: observe esta captura atual da tela. Diga o que está acontecendo e ajude o usuário no que ele estiver fazendo. Compare com o contexto anterior quando houver."}}));
+      liveStatus("Dora está acompanhando sua tela. Captura "+liveCount+".");
+      setTimeout(function(){liveBusy=false;},4200);
+    }catch(e){liveStatus("Erro ao ler a tela: "+(e.message||e));}
+  }
+  function stopLive(){
+    if(liveTimer){clearInterval(liveTimer);liveTimer=null;}
+    if(liveStream){liveStream.getTracks().forEach(function(t){t.stop();});liveStream=null;}
+    if(liveVideo){liveVideo.pause();liveVideo.srcObject=null;liveVideo=null;}
+    liveBusy=false;liveCount=0;
+    if(livePanel)liveStatus("Compartilhamento encerrado.");
+  }
+  function closeLive(){stopLive();if(livePanel){livePanel.remove();livePanel=null;}try{if(document.fullscreenElement)document.exitFullscreen();}catch(e){}}
+  async function startLiveShare(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getDisplayMedia){liveStatus("Este navegador não oferece compartilhamento de tela. Será necessário um app Android nativo compatível.");return;}
+    try{
+      liveStream=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:5},audio:false});
+      liveVideo=document.createElement("video");liveVideo.muted=true;liveVideo.playsInline=true;liveVideo.srcObject=liveStream;await liveVideo.play();
+      liveStream.getVideoTracks()[0].addEventListener("ended",stopLive);
+      liveStatus("Compartilhamento ativo. Dora está observando a tela.");
+      liveTimer=setInterval(captureLiveFrame,5000);captureLiveFrame();
+    }catch(e){liveStatus("Permissão cancelada ou indisponível: "+(e.message||e));}
+  }
+  function openLive(){
+    if(livePanel){closeLive();return;}
+    livePanel=el("div",{position:"fixed",inset:"0",width:"100vw",height:"100dvh",minHeight:"100vh",zIndex:"2147483646",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",boxSizing:"border-box",padding:"28px 22px",background:"radial-gradient(ellipse at 50% 42%,#25070d 0%,#09090d 58%,#000 100%)",color:"#fff",fontFamily:"system-ui",textAlign:"center",overflowY:"auto"});
+    livePanel.appendChild(el("div",{position:"absolute",top:"max(26px,env(safe-area-inset-top))",left:"0",right:"0",fontSize:"13px",fontWeight:"900",letterSpacing:"5px",color:"#ff737d"},"DORA LIVE"));
+    var orbLive=el("div",{width:"min(58vw,240px)",height:"min(58vw,240px)",borderRadius:"50%",border:"2px solid rgba(255,85,105,.8)",boxShadow:"0 0 25px rgba(230,57,70,.8),inset 0 0 35px rgba(230,57,70,.3)",display:"flex",alignItems:"center",justifyContent:"center",marginBottom:"28px",animation:"criaOrbPulse 2s ease-in-out infinite"});
+    orbLive.appendChild(el("div",{width:"58px",height:"58px",borderRadius:"50%",border:"3px solid #ff8790",boxShadow:"0 0 25px #e63946"}));livePanel.appendChild(orbLive);
+    livePanel.appendChild(el("div",{fontSize:"23px",fontWeight:"800",letterSpacing:"2px",color:"#ff8790"},"DORA"));
+    livePanel.appendChild(el("div",{fontSize:"14px",lineHeight:"1.6",color:"#c9bfc4",maxWidth:"310px",margin:"12px auto"},"Compartilhe sua tela para Dora acompanhar o que você está fazendo e ajudar durante o uso."));
+    livePanel.appendChild(el("div",{id:"cria-live-state",fontSize:"12px",color:"#ffadb3",minHeight:"36px",margin:"12px auto"},"Aguardando você iniciar o compartilhamento."));
+    livePanel.appendChild(liveBtn("INICIAR COMPARTILHAMENTO",async function(){
+      try{if(livePanel.requestFullscreen)await livePanel.requestFullscreen();}catch(e){}
+      await startLiveShare();
+    }));
+    livePanel.appendChild(liveBtn("ENCERRAR COMPARTILHAMENTO",stopLive));
+    livePanel.appendChild(liveBtn("FECHAR MODO LIVE",closeLive));
+    document.body.appendChild(livePanel);
+  }
+  orb.onclick=openLive;
+  var drag=null;orb.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY,right:18,bottom:24,moved:false};orb.setPointerCapture(e.pointerId);});
+  orb.addEventListener("pointermove",function(e){if(!drag)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>8)drag.moved=true;if(drag.moved){orb.style.right=Math.max(4,drag.right-dx)+"px";orb.style.bottom=Math.max(4,drag.bottom-dy)+"px";}});
+  orb.addEventListener("pointerup",function(){if(drag&&drag.moved){orb.onclick=null;setTimeout(function(){orb.onclick=openLive;},180);}drag=null;});
+  document.body.appendChild(orb);
   function ensureOrbTop(){if(orb.parentNode!==document.body)document.body.appendChild(orb);orb.style.zIndex="2147483647";orb.style.display="flex";}
-  ensureOrbTop();
-  window.addEventListener("load",ensureOrbTop);
-  setTimeout(ensureOrbTop,1200);
+  ensureOrbTop();window.addEventListener("load",ensureOrbTop);setTimeout(ensureOrbTop,1200);
 
   function mount() {
     if (!document.body) return setTimeout(mount, 50);
