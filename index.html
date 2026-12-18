@@ -84,8 +84,6 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
       var file=zip.file('cria-github/index.html');
       if(!file) throw new Error('index nao encontrado no zip');
       var html=await file.async('string');
-      var criaDiag = '<script>(function(){function report(v){try{var box=document.getElementById("__cria_runtime_error");if(!box){box=document.createElement("div");box.id="__cria_runtime_error";box.style.cssText="position:fixed;z-index:2147483647;inset:12px;background:#18090c;border:1px solid #e63946;border-radius:12px;padding:16px;color:#fff;font:14px/1.5 system-ui;white-space:pre-wrap;overflow:auto";(document.body||document.documentElement).appendChild(box);}box.textContent="ERRO AO INICIAR O CRIA AI\\n\\n"+String(v&&v.message||v||"erro desconhecido")+"\\n\\nEnvie esta mensagem para o suporte."; }catch(e){}}window.addEventListener("error",function(e){report((e.message||"erro de script")+"\\n"+(e.filename||"")+"\\nlinha "+(e.lineno||"?")+":"+(e.colno||"?"));});window.addEventListener("unhandledrejection",function(e){report(e.reason);});})();<\/script>';
-      if(html.indexOf("</head>")>=0) html=html.replace("</head>",criaDiag+"</head>"); else html=criaDiag+html;
       setStatus('aplicando patches…');
       html = applyAllPatches(html);
       setStatus('abrindo…');
@@ -93,8 +91,7 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
       iframe.setAttribute('allow','microphone; camera; autoplay; clipboard-write; notifications; display-capture');
       iframe.title='Cria';
       iframe.srcdoc=html;
-      iframe.onload=function(){ setTimeout(function(){ if(boot&&boot.parentNode) boot.remove(); },1200); };
-      iframe.onerror=function(){ fail(new Error('O aplicativo dentro do Cria não conseguiu carregar.')); };
+      iframe.onload=function(){ if(boot) boot.remove(); };
       document.body.appendChild(iframe);
       setTimeout(function(){ if(boot&&boot.parentNode) boot.remove(); },8000);
     }catch(err){ fail(err); }
