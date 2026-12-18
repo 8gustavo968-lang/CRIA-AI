@@ -96,27 +96,17 @@ window.CRIA_PATCH_AUTO_VOICE = function(html) {
       '        }\n' +
       '      } catch (e) { console.warn("ElevenLabs falhou", e); }\n' +
       '    }\n' +
-      '    // 2) Fallback voz do navegador\n' +
-      '    if (!window.speechSynthesis) return;\n' +
-      '    window.speechSynthesis.cancel();\n' +
-      '    var utter = new SpeechSynthesisUtterance(t);\n' +
-      '    utter.lang = "pt-BR";\n' +
-      '    utter.rate = rate;\n' +
-      '    utter.pitch = pitch;\n' +
-      '    utter.volume = 0.9;\n' +
+      '    // 2) Voz Dora Kokoro: nunca usar a voz genérica do Google/navegador\n' +
       '    try {\n' +
-      '      var voices = window.speechSynthesis.getVoices() || [];\n' +
-      '      var pt = voices.filter(function(v){ return v.lang && v.lang.indexOf("pt") === 0; });\n' +
-      '      var prefer = null;\n' +
-      '      for (var vi = 0; vi < pt.length; vi++) {\n' +
-      '        var n = (pt[vi].name || "").toLowerCase();\n' +
-      '        if (gender === "feminina" && /female|mulher|luciana|maria|vitoria|camila|fernanda|google/.test(n)) { prefer = pt[vi]; break; }\n' +
-      '        if (gender !== "feminina" && /male|homem|daniel|felipe|ricardo/.test(n)) { prefer = pt[vi]; break; }\n' +
-      '      }\n' +
-      '      if (!prefer && pt[0]) prefer = pt[0];\n' +
-      '      if (prefer) utter.voice = prefer;\n' +
-      '    } catch(e){}\n' +
-      '    window.speechSynthesis.speak(utter);\n' +
+      '      var clean=t.slice(0,500);\n' +
+      '      var tr=await fetch("https://api.tts.ai/v1/tts/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"kokoro",voice:"pf_dora",language:"pt",text:clean,format:"mp3",speed:0.96})});\n' +
+      '      if(!tr.ok)throw new Error("Dora TTS HTTP "+tr.status);\n' +
+      '      var ct=(tr.headers.get("content-type")||"").toLowerCase(), au="";\n' +
+      '      if(ct.indexOf("audio/")>=0||ct.indexOf("octet-stream")>=0){au=URL.createObjectURL(await tr.blob());}\n' +
+      '      else{var job=await tr.json();if(!job.uuid)throw new Error("TTS sem uuid");var done=null;for(var pi=0;pi<40;pi++){await new Promise(function(r){setTimeout(r,400);});var pr=await fetch("https://api.tts.ai/v1/speech/results/?uuid="+encodeURIComponent(job.uuid));if(!pr.ok)throw new Error("poll "+pr.status);done=await pr.json();if(done.status==="completed"&&done.result_url)break;if(done.status==="failed")throw new Error("TTS falhou");}if(!done||!done.result_url)throw new Error("TTS demorou");au=done.result_url;}\n' +
+      '      var aud=window.__criaAudioEl||new Audio();window.__criaAudioEl=aud;try{aud.pause();}catch(e){}aud.src=au;aud.volume=0.88;await aud.play();await new Promise(function(r){aud.onended=r;aud.onerror=r;});if(au.indexOf("blob:")===0)URL.revokeObjectURL(au);return;\n' +
+      '    } catch(ttsErr) { console.warn("Dora Kokoro indisponível; voz genérica desativada",ttsErr); return; }\n' +
+
       '  }\n' +
       '  // CRIA_SPEAK_V2\n' +
       '  window.CRIA_SPEAK = function(tx) { try { speakText(tx, { auto: true }); } catch(e) { console.warn(e); } };\n' +
