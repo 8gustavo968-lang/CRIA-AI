@@ -5,7 +5,7 @@ window.CRIA_PATCH_UX = function(html) {
     var helpers =
       "  /* CRIA_UX_V149 */\n" +
       "  function criaEscapeHtml(s){\n" +
-      "    return String(s||'').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/\"/g,'"');\n" +
+      "    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\\x22/g,'&quot;');\n" +
       "  }\n" +
       "  function criaLinkifyHtml(text){\n" +
       "    var s = criaEscapeHtml(text);\n" +
