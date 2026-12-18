@@ -223,8 +223,9 @@
     livePanel.appendChild(el("div",{fontSize:"14px",lineHeight:"1.6",color:"#c9bfc4",maxWidth:"310px",margin:"12px auto"},"Compartilhe sua tela para Dora acompanhar o que você está fazendo e ajudar durante o uso."));
     livePanel.appendChild(el("div",{id:"cria-live-state",fontSize:"12px",color:"#ffadb3",minHeight:"36px",margin:"12px auto"},"Aguardando você iniciar o compartilhamento."));
     livePanel.appendChild(liveBtn("INICIAR COMPARTILHAMENTO",async function(){
-      try{if(livePanel.requestFullscreen)await livePanel.requestFullscreen();}catch(e){}
-      await startLiveShare();
+      var sharing=startLiveShare();
+      try{if(livePanel.requestFullscreen)livePanel.requestFullscreen().catch(function(){});}catch(e){}
+      await sharing;
     }));
     livePanel.appendChild(liveBtn("ENCERRAR COMPARTILHAMENTO",stopLive));
     livePanel.appendChild(liveBtn("FECHAR MODO LIVE",closeLive));
