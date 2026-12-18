@@ -1,8 +1,9 @@
 window.CRIA_PATCH_UI = function(html) {
   try {
+    if (typeof html !== 'string') return html;
+    html = html.replace(/<style\b[^>]*id=["']cria-text-spacing-fix["'][^>]*>[\s\S]*?<\/style>/gi, '');
     // always strip leaked comment (even on re-entry)
     html = html.replace(/\/\*\s*CRIA_JARVIS_PANEL\s*\*\//g, '');
-    html = html.replace(/\/conectar[^\n]*/gi, '');
 
     if (html.indexOf('CRIA_UI_RED_V3') >= 0) return html;
 
