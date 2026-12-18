@@ -88,7 +88,7 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
       html = applyAllPatches(html);
       setStatus('abrindo…');
       var iframe=document.createElement('iframe');
-      iframe.setAttribute('allow','microphone; camera; autoplay; clipboard-write; notifications');
+      iframe.setAttribute('allow','microphone; camera; autoplay; clipboard-write; notifications; display-capture');
       iframe.title='Cria';
       iframe.srcdoc=html;
       iframe.onload=function(){ if(boot) boot.remove(); };
