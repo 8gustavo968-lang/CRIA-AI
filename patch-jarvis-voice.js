@@ -67,7 +67,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
           if(!wl||i+wl>n||lower.slice(i,i+wl)!==word)continue;
           var tail=dp[i+wl];
           if(!tail)continue;
-          var score=tail.score+(wl===1?42:wl*100+60);
+          var score=tail.score+(wl===1?35:wl*100-40);
           if(score>best.score)best={score:score,parts:[joined.slice(i,i+wl)].concat(tail.parts)};
         }
         for(var end=i+2;end<=Math.min(n,i+20);end++){
