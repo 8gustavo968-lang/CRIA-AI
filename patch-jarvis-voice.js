@@ -44,7 +44,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       "  console.warn('Dora TTS indisponível; não vou trocar pela voz genérica do navegador.');",
       "  alert('A voz Dora não conseguiu conectar: '+(err&&err.message?err.message:String(err)));",
       " }",
-      "};"
+      "};",
+      "window.CRIA_JARVIS_SPEAK=async function(text,mood){if(typeof window.CRIA_SPEAK!=='function')throw new Error('A voz Dora do chat ainda não foi inicializada.');return await window.CRIA_SPEAK(text);};"
     ].join("\n");
     if(html.indexOf("function JarvisPanel")>=0)html=html.replace("function JarvisPanel",helper+"\nfunction JarvisPanel");
     else return html;
