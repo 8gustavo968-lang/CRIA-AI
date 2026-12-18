@@ -75,28 +75,8 @@ window.CRIA_SPEAK = window.CRIA_SPEAK || async function(text) {
     }
   } catch (e) {}
 
-  // 3) Navegador
-  if (!window.speechSynthesis) return;
-  try { window.speechSynthesis.cancel(); } catch(e){}
-  var voices = window.speechSynthesis.getVoices() || [];
-  if (!voices.length) {
-    await new Promise(function(r){ window.speechSynthesis.onvoiceschanged = r; setTimeout(r, 500); });
-    voices = window.speechSynthesis.getVoices() || [];
-  }
-  var utter = new SpeechSynthesisUtterance(t);
-  utter.lang = 'pt-BR';
-  utter.rate = rate;
-  utter.pitch = pitch;
-  utter.volume = volume;
-  var pt = voices.filter(function(v){ return v.lang && v.lang.toLowerCase().indexOf('pt') === 0; });
-  var prefer = null;
-  for (var i=0;i<pt.length;i++){
-    var n=(pt[i].name||'').toLowerCase();
-    if (/luciana|maria|vitoria|vitória|camila|fernanda|google/.test(n)) { prefer = pt[i]; break; }
-  }
-  if (!prefer && pt[0]) prefer = pt[0];
-  if (prefer) utter.voice = prefer;
-  window.speechSynthesis.speak(utter);
+  // Generic browser speech disabled; only Dora's configured TTS may speak.
+  return;
 };
 `;
 
