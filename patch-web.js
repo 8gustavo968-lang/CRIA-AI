@@ -9,14 +9,14 @@ window.CRIA_PATCH_WEB = function(html) {
     var anime=/anime|temporada|epis[oó]dio|mang[aá]|shonen|lan[cç]amento/i.test(low);
     var explicitYear=(query.match(/\\b(20\\d{2})\\b/)||[])[1];
     if(anime){
-      var generic=/\\b(anime(s)?|lan[cç]amento(s)?|temporada(s)?|estreia(s)?|novidade(s)?|recente(s)?|novo(s)?|nova(s)?|atual(is)?|que saiu|que estreou|deste ano|do ano)\\b/i.test(low);
+      var generic=/\\b(lan[cç]amento(s)?|temporada(s)?|estreia(s)?|novidade(s)?|recente(s)?|novo(s)?|nova(s)?|atual(is)?|que saiu|que estreou|deste ano|do ano|mais novo(s)?|mais recente(s)?)\\b/i.test(low);
       var cleaned=query
         .replace(/^\\s*(?:pesquisa(?:r)?|busca(?:r)?|procura(?:r)?|consulta(?:r)?|me fala sobre|quero saber sobre)\\s*/i,'')
-        .replace(/\\b(?:quais? são os?|me mostra|me mostre|lista de|lista|os|as|um|uma|de|do|da|dos|das|que|saiu|saíram|estreou|estrearam|está|estao|estão|em lançamento|lançamento|lançamentos|anime|animes|novo|novos|nova|novas|recente|recentes|atual|atuais|mais recente|mais novos|mais novo|temporada|temporadas|episódio|episódios|pra mim|para mim|agora|atualmente|hoje)\\b/gi,' ')
+        .replace(/\\b(?:quais? são os?|me mostra|me mostre|lista de|lista|os|as|um|uma|de|do|da|dos|das|que|saiu|saíram|estreou|estrearam|está|estao|estão|em lançamento|lançamento|lançamentos|anime|animes|novo|novos|nova|novas|recente|recentes|atual|atuais|mais recente|mais novos|mais novo|temporada|temporadas|episódio|episódios|pra mim|para mim|agora|atualmente|hoje|mais|saindo|dessa temporada)\\b/gi,' ')
         .replace(/\\b20\\d{2}\\b/g,' ')
         .replace(/[?!.,:;]+/g,' ')
         .replace(/\\s+/g,' ').trim();
-      var title=generic?'':cleaned;
+      var title=(generic||cleaned.length<2)?'':cleaned;
       var data=[], seen={};
       async function getList(path){
         try{
