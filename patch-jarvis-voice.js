@@ -48,12 +48,41 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
 
   window.CRIA_JARVIS_NORMALIZE_TEXT=function(value){
     var source=String(value||"");
-    var shortWords=["ai","aí","ao","as","até","bem","bom","com","da","das","de","deu","do","dos","ela","ele","em","eu","era","é","fim","foi","faz","há","já","lei","luz","mal","mas","me","meu","mim","na","não","nao","nas","nem","no","nos","nós","num","olá","ola","oi","os","ou","por","pra","pro","que","se","sem","ser","seu","sim","sou","sua","tá","ta","tão","tao","te","tem","ter","tu","tua","um","uma","uns","vai","ver","vez","voz","vou"];
-    source=source.replace(/(^|[^A-Za-zÀ-ÿ])((?:[A-Za-zÀ-ÿ]\s+){1,}[A-Za-zÀ-ÿ])(?=$|[^A-Za-zÀ-ÿ])/g,function(all,prefix,run){
+    var words=["a","à","e","é","o","eu","tu","você","voces","vocês","ele","ela","eles","elas","me","te","se","nos","nós","lhe","um","uma","uns","umas","de","do","da","dos","das","em","no","na","por","para","pra","pro","com","sem","que","quem","qual","como","quando","onde","porque","porquê","mas","mais","menos","sim","não","nao","talvez","também","já","ainda","agora","então","assim","muito","muita","bem","bom","boa","legal","certo","claro","pode","posso","quer","quero","queria","precisa","preciso","está","esta","estou","estamos","estão","tá","ta","tem","tenho","temos","ser","sou","somos","foi","era","vai","vou","vamos","fazer","faz","faça","feito","fala","falou","fale","diga","dizer","diz","ajuda","ajudar","obrigado","obrigada","valeu","olá","ola","oi","tudo","dia","noite","tarde","amanhã","hoje","ontem","depois","antes","aqui","ali","lá","isso","esse","essa","aquilo","seu","sua","meu","minha","nosso","nossa","outro","outra","todos","todas","cada","algum","alguma","nenhum","nenhuma","mudar","mudança","manter","continua","continuar","corrigir","corrige","corrija","ajuste","ajustar","atualizar","verificar","testar","teste","funcionando","funcionar","resolvido","resolver","resolve","resolveu","resolva","texto","voz","dora","jarvis","cria","áudio","audio","som","botão","botões","parar","enviar","mensagem","mensagens","resposta","respostas","palavra","palavras","letra","letras","escrita","ortografia","português","brasileiro","normal","frase","frases","ponto","vírgula","pergunta","problema","erro","microfone","celular","android","aplicativo","site","internet","pesquisa","pesquisar","arquivo","imagem","foto","vídeo","música","configuração","configurar","correto","correta","errado","errada","entendi","entender","desculpa","desculpe","calma","tranquilo","tranquila","melhor","pior","pouco","tanto","todo","toda","mesmo","mesma","primeiro","primeira","segundo","segunda","perfeito","perfeita","tente","tenta","consegui","consegue","conseguimos","ver","olhar","ouvir","falar","falando","escutar","escuta","hoje","amanhã","depois","logo","sempre","nunca","realmente","exatamente","só","somente","apenas","sobre","entre","contra","desde","após","durante","sob","pelo","pela","pelos","pelas","cá","dentro","fora","cedo","tchau","opa","ei","ah","oh","poxa","caramba","beleza","pronto","pronta","respira","assistente","inteligente","frase","frases","você","vou","ajudar","como","sim","não","olá","tudo","bem"];
+    var oneLetter=["a","à","e","é","o"];
+    function segment(run){
+      if(/\s{2,}/.test(run)){
+        return run.split(/\s{2,}/).map(function(part){return part.replace(/\s+/g,"");}).join(" ");
+      }
       var joined=run.replace(/\s+/g,"");
       var lower=joined.toLocaleLowerCase("pt-BR");
-      if(joined.length>=4||shortWords.indexOf(lower)>=0)return prefix+joined;
-      return all;
+      var n=joined.length;
+      if(n<2)return joined;
+      var dp=new Array(n+1);
+      dp[n]={score:0,parts:[]};
+      for(var i=n-1;i>=0;i--){
+        var best={score:-Infinity,parts:[joined.slice(i)]};
+        for(var wi=0;wi<words.length;wi++){
+          var word=words[wi],wl=word.length;
+          if(!wl||i+wl>n||lower.slice(i,i+wl)!==word)continue;
+          var tail=dp[i+wl];
+          if(!tail)continue;
+          var score=tail.score+(wl===1?42:wl*100+60);
+          if(score>best.score)best={score:score,parts:[joined.slice(i,i+wl)].concat(tail.parts)};
+        }
+        for(var end=i+2;end<=Math.min(n,i+20);end++){
+          var unknownTail=dp[end];
+          if(!unknownTail)continue;
+          var len=end-i;
+          var unknownScore=unknownTail.score+len*30-30;
+          if(unknownScore>best.score)best={score:unknownScore,parts:[joined.slice(i,end)].concat(unknownTail.parts)};
+        }
+        dp[i]=best;
+      }
+      return dp[0].parts.join(" ");
+    }
+    source=source.replace(/(^|[^A-Za-zÀ-ÿ])((?:[A-Za-zÀ-ÿ]\s+){1,}[A-Za-zÀ-ÿ])(?=$|[^A-Za-zÀ-ÿ])/g,function(all,prefix,run){
+      return prefix+segment(run);
     });
     return source.replace(/\s{2,}/g," ").trim();
   };
