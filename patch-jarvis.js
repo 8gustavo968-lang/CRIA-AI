@@ -18,6 +18,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  const [jInput, setJInput] = useState('');");
     lines.push("  const [caption, setCaption] = useState('');");
     lines.push("  const [speaking, setSpeaking] = useState(false);");
+    lines.push("  const [mood, setMood] = useState('neutral');");
     lines.push("  const [listening, setListening] = useState(false);");
     lines.push("  const [imgUrl, setImgUrl] = useState('');");
     lines.push("  const canvasRef = useRef(null);");
@@ -69,6 +70,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    return function(){ cancelAnimationFrame(raf); };");
     lines.push("  }, []);");
     lines.push("  function hardStop(){");
+    lines.push("    try { if (window.CRIA_JARVIS_STOP) window.CRIA_JARVIS_STOP(); } catch(e){}");
     lines.push("    try { if (window.CRIA_STOP_SPEAK) window.CRIA_STOP_SPEAK(); } catch(e){}");
     lines.push("    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch(e){}");
     lines.push("    setSpeaking(false);");
@@ -78,7 +80,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  async function jReply(text){");
     lines.push("    if (!text) return;");
     lines.push("    var low = String(text).toLowerCase().trim();");
-    lines.push("    if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto|para ai|para aí)/.test(low)) {");
+    lines.push("    if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto|para ai|para aí|pera aí|pera ai|espera|um momento|só um minuto|so um minuto)/.test(low)) {");
     lines.push("      hardStop();");
     lines.push("      setCaption('ok, parei');");
     lines.push("      return;");
@@ -99,10 +101,11 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      }");
     lines.push("      setMessages(function(prev){ return prev.concat([{ role: 'user', text: text }, { role: 'assistant', text: reply }]); });");
     lines.push("      setCaption(reply.slice(0, 400));");
+    lines.push("      var moodText=reply.toLowerCase(); setMood(/kkk|haha|hahaha|engraç|legal|adorei|que bom|feliz|oba/.test(moodText)?'happy':/triste|sinto muito|lamento|preocup|difícil|dificil/.test(moodText)?'soft':/uau|caramba|sério|serio|surpresa|surpreend/.test(moodText)?'surprised':'neutral');");
     lines.push("      setSpeaking(true);");
     lines.push("      try {");
-    lines.push("        if (window.CRIA_SPEAK) {");
-    lines.push("          await window.CRIA_SPEAK(reply);");
+    lines.push("        if (window.CRIA_JARVIS_SPEAK) {");
+    lines.push("          await window.CRIA_JARVIS_SPEAK(reply);");
     lines.push("          setSpeaking(false);");
     lines.push("        } else if (window.speechSynthesis) {");
     lines.push("          var u = new SpeechSynthesisUtterance(reply.slice(0,500)); u.lang='pt-BR';");
@@ -125,7 +128,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      f=(f||'').trim();");
     lines.push("      if(!f) return;");
     lines.push("      var low=f.toLowerCase();");
-    lines.push("      if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega)/.test(low)) { hardStop(); setCaption('ok, parei'); return; }");
+    lines.push("      if (/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|pera aí|pera ai|espera|um momento|só um minuto|so um minuto)/.test(low)) { hardStop(); setCaption('claro, pode falar'); return; }");
     lines.push("      jReply(f);");
     lines.push("    };");
     lines.push("    r.onerror=function(){ setListening(false); };");
