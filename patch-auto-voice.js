@@ -99,7 +99,6 @@ window.CRIA_PATCH_AUTO_VOICE = function(html) {
       '    // 2) Voz Dora Kokoro: nunca usar a voz genérica do Google/navegador\n' +
       '    try {\n' +
       '      var chunks=[];var rest=t;while(rest.length>450){var cut=rest.lastIndexOf(". ",450);if(cut<220)cut=rest.lastIndexOf(" ",450);if(cut<1)cut=450;chunks.push(rest.slice(0,cut+1).trim());rest=rest.slice(cut+1).trim();}if(rest)chunks.push(rest);\n' +
-      '      var tr=await fetch("https://api.tts.ai/v1/tts/",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"kokoro",voice:"pf_dora",language:"pt",text:clean,format:"mp3",speed:0.96})});\n' +
       '      if(!tr.ok)throw new Error("Dora TTS HTTP "+tr.status);\n' +
       '      var ct=(tr.headers.get("content-type")||"").toLowerCase(), au="";\n' +
       '      if(ct.indexOf("audio/")>=0||ct.indexOf("octet-stream")>=0){au=URL.createObjectURL(await tr.blob());}\n' +
