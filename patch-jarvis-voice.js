@@ -236,11 +236,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
 })();`;
       html = html.replace("function JarvisPanel", helper + "\nfunction JarvisPanel");
     }
-    var stopButton = "<button type='button' onClick={hardStop}";
-    var controls = "<div style={{display:'flex',gap:6,flexWrap:'wrap',justifyContent:'center',alignItems:'center',margin:'8px 0',maxWidth:'100%'}}>\n          {/* CRIA_JARVIS_VOICE_BUTTONS_V5 */}\n          <button type='button' onClick={function(){window.CRIA_JARVIS_SET_VOICE('google');window.CRIA_JARVIS_SPEAK('Olá! Esta é a voz Google do Jarvis.','neutral');}} style={{background:'#252525',border:'1px solid #555',borderRadius:12,padding:'9px 10px',color:'#fff',fontWeight:700,fontSize:11}}>GOOGLE</button>\n          <button type='button' onClick={function(){window.CRIA_JARVIS_SET_VOICE('dora');window.CRIA_JARVIS_SPEAK('Olá! Eu sou a Dora. Estou de volta ao Jarvis!','neutral');}} style={{background:'#4b171d',border:'1px solid #e63946',borderRadius:12,padding:'9px 10px',color:'#fff',fontWeight:700,fontSize:11}}>DORA</button>\n          <button type='button' onClick={function(){window.CRIA_TTS_CONFIGURE();}} style={{background:'#252525',border:'1px solid #555',borderRadius:12,padding:'9px 10px',color:'#fff',fontWeight:700,fontSize:11}}>CONFIGURAR DORA</button>\n          <button type='button' onClick={function(){window.CRIA_JARVIS_SPEAK('Olá! Estou testando a voz selecionada.','neutral').then(function(r){if(r&&r.fallback)alert('A Dora não conectou. Use CONFIGURAR DORA para revisar as chaves. Detalhe: '+r.error);}).catch(function(e){alert(e&&e.message?e.message:String(e));});}} style={{background:'#252525',border:'1px solid #555',borderRadius:12,padding:'9px 10px',color:'#fff',fontWeight:700,fontSize:11}}>TESTAR VOZ</button>\n        </div>\n          ";
-    if (html.indexOf("CRIA_JARVIS_VOICE_BUTTONS_V5") < 0 && html.indexOf(stopButton) >= 0) {
-      html = html.replace(stopButton, controls + stopButton);
-    }
+    // Sem botões extras no Jarvis: a voz Dora fica como padrão.
+
   } catch(e) {
     console.warn("CRIA_PATCH_JARVIS_VOICE_V5",e);
   }
