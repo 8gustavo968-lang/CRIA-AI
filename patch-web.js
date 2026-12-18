@@ -46,18 +46,18 @@ window.CRIA_PATCH_WEB = function(html) {
     return lines.slice(0,10).join('\n');
   }
   function criaIsSearchIntent(text){
-    var t=String(text||'').trim();
-    var m=t.match(/^(?:busca\s+cria|\/busca|pesquisar?|search)\s*[:\-]?\s*(.+)$/i);
-    if(m)return m[1].trim();
-    if(/\b(pesquisa|pesquisar|busca|buscar|procura|procurar|me\s+acha|link\s+d[eo]|site\s+d[eo]|onde\s+(assisto|vejo)|anime\s+novo|lan[cç]amento)\b/i.test(t))
-      return t.replace(/^(me\s+)?(pesquisa|pesquisar|busca|buscar|procura|procurar|acha)\s+(pra\s+mim\s+|sobre\s+|por\s+)?/i,'').trim()||t;
-    if(/\b(anime|filme|s[eé]rie|not[ií]cia|pre[cç]o|clima)\b/i.test(t)&&t.length<160)return t;
+    var t=String(text||'').trim(); if(!t)return null;
+    var m=t.match(/^(?:busca\s+cria|\/busca|pesquis(?:a|ar)|procura(?:r)?|busca(?:r)?|consulta(?:r)?|investiga(?:r)?|search)\s*[:,-]?\s*(.*)$/i);
+    if(m){var q=m[1].trim();return q||null;}
+    if(/\b(pesquisa pra mim|pesquisa isso|pesquisa sobre|dá uma pesquisada|da uma pesquisada|faz uma pesquisa|quero saber mais|descobre pra mim|confere pra mim)\b/i.test(t))
+      return t.replace(/\b(pesquisa pra mim|pesquisa isso|pesquisa sobre|dá uma pesquisada|da uma pesquisada|faz uma pesquisa|quero saber mais|descobre pra mim|confere pra mim)\b/ig,' ').trim()||t;
+    if(/\b(anime|filme|s[eé]rie|not[ií]cia|pre[cç]o|clima|lançamento|lan[cç]amento|hoje|agora|atualmente|mais recente|últimas notícias|ultimas noticias)\b/i.test(t)&&t.length<220)return t;
     return null;
   }
   function criaIsSexyIntent(text){return /xxx|porn|porno|safad|putaria|foder|fode|chupar|buceta|pau|gozar|sexo|boquete|anal|gozada/i.test(String(text||''));}
   function criaSexyLinks(text){var tag='sex',low=String(text||'').toLowerCase();if(/funk|twerk|rebol/.test(low))tag='funk+twerk';else if(/boquete|chupar|oral/.test(low))tag='blowjob';else if(/anal/.test(low))tag='anal';else if(/cavalgar|sentar/.test(low))tag='cowgirl';else if(/gozar|gozada/.test(low))tag='cumshot';return 'https://www.pornhub.com/video/search?search='+tag+'\nhttps://www.xvideos.com/?k='+tag+'\nhttps://www.xnxx.com/search/'+tag;}
 `;
-    if(html.indexOf('async function sendMessage')>=0&&html.indexOf('CRIA_WEB_SEARCH_V150')<0)html=html.replace('async function sendMessage',helpers+'async function sendMessage');
+    if(html.indexOf('async function sendMessage')>=0&&html.indexOf('CRIA_WEB_SEARCH_V151')<0)html=html.replace('async function sendMessage',helpers+'async function sendMessage');
   }catch(e){console.warn('CRIA_PATCH_WEB error',e);}
   return html;
 };
