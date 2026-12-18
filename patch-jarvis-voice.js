@@ -129,7 +129,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     for(var attempt=0;attempt<attempts;attempt++){
       var requestHeaders=(attempt<attempts-1&&window.CRIA_TTS_HEADERS)?window.CRIA_TTS_HEADERS():{"Content-Type":"application/json"};
       response=await fetch("https://api.tts.ai/v1/tts/",{method:"POST",headers:requestHeaders,body:payload});
-      if(response.ok||(response.status!==401&&response.status!==403))break;
+      if(response.ok||(response.status!==401&&response.status!==403&&response.status!==429))break;
+      if(response.status===429&&attempt<attempts-1)await new Promise(function(resolve){setTimeout(resolve,350);});
     }
     if(!response.ok){
       var message="";
