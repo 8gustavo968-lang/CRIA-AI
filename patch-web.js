@@ -7,9 +7,9 @@ window.CRIA_PATCH_WEB = function(html) {
     query=String(query||'').trim(); if(!query)return '';
     var low=query.toLowerCase(), lines=[], enc=encodeURIComponent(query);
     var anime=/anime|temporada|epis[oó]dio|mang[aá]|shonen|lan[cç]amento|novo/i.test(low);
-    var explicitYear=(query.match(/\\b(20\\d{2})\\b/)||[])[1];
+    var explicitYear=(query.match(/\b(20\d{2})\b/)||[])[1];
     if(anime){
-      var title=query.replace(/\\b(pesquisa|pesquisar|busca|buscar|anime|novo|lançamento|lan[cç]amento|atual|recente|mais recente|temporada|de|do|da|sobre|pra mim)\\b/gi,' ').replace(/\\b20\\d{2}\\b/g,' ').replace(/\\s+/g,' ').trim();
+      var title=query.replace(/\b(pesquisa|pesquisar|busca|buscar|anime|novo|lançamento|lan[cç]amento|atual|recente|mais recente|temporada|de|do|da|sobre|pra mim)\b/gi,' ').replace(/\b20\d{2}\b/g,' ').replace(/\s+/g,' ').trim();
       var url=title.length>2
         ? 'https://api.jikan.moe/v4/anime?q='+encodeURIComponent(title)+'&limit=12&order_by=start_date&sort=desc'
         : 'https://api.jikan.moe/v4/seasons/now?limit=20';
@@ -28,7 +28,7 @@ window.CRIA_PATCH_WEB = function(html) {
       }catch(e){lines.push('A busca de anime atual falhou temporariamente ('+String(e.message||e)+'). Não vou inventar datas.');}
       lines.push('Calendário atualizado: https://anilist.co/search/anime?search='+enc);
       lines.push('MyAnimeList: https://myanimelist.net/anime.php?q='+enc+'&cat=anime');
-      return lines.join('\\n');
+      return lines.join('\n');
     }
     try{
       var ddg=await fetch('https://api.duckduckgo.com/?q='+enc+'&format=json&no_html=1&skip_disambig=1');
@@ -43,19 +43,19 @@ window.CRIA_PATCH_WEB = function(html) {
       for(var q=0;q<titles.length;q++)lines.push('- '+titles[q]+(desc[q]?': '+desc[q]:'')+(urls[q]?' '+urls[q]:''));
     }catch(e){}
     if(!lines.length)lines.push('Não consegui obter resultados verificáveis agora. Pesquisa direta: https://www.google.com/search?q='+enc);
-    return lines.slice(0,10).join('\\n');
+    return lines.slice(0,10).join('\n');
   }
   function criaIsSearchIntent(text){
     var t=String(text||'').trim();
-    var m=t.match(/^(?:busca\\s+cria|\\/busca|pesquisar?|search)\\s*[:\\-]?\\s*(.+)$/i);
+    var m=t.match(/^(?:busca\s+cria|\/busca|pesquisar?|search)\s*[:\-]?\s*(.+)$/i);
     if(m)return m[1].trim();
-    if(/\\b(pesquisa|pesquisar|busca|buscar|procura|procurar|me\\s+acha|link\\s+d[eo]|site\\s+d[eo]|onde\\s+(assisto|vejo)|anime\\s+novo|lan[cç]amento)\\b/i.test(t))
-      return t.replace(/^(me\\s+)?(pesquisa|pesquisar|busca|buscar|procura|procurar|acha)\\s+(pra\\s+mim\\s+|sobre\\s+|por\\s+)?/i,'').trim()||t;
-    if(/\\b(anime|filme|s[eé]rie|not[ií]cia|pre[cç]o|clima)\\b/i.test(t)&&t.length<160)return t;
+    if(/\b(pesquisa|pesquisar|busca|buscar|procura|procurar|me\s+acha|link\s+d[eo]|site\s+d[eo]|onde\s+(assisto|vejo)|anime\s+novo|lan[cç]amento)\b/i.test(t))
+      return t.replace(/^(me\s+)?(pesquisa|pesquisar|busca|buscar|procura|procurar|acha)\s+(pra\s+mim\s+|sobre\s+|por\s+)?/i,'').trim()||t;
+    if(/\b(anime|filme|s[eé]rie|not[ií]cia|pre[cç]o|clima)\b/i.test(t)&&t.length<160)return t;
     return null;
   }
   function criaIsSexyIntent(text){return /xxx|porn|porno|safad|putaria|foder|fode|chupar|buceta|pau|gozar|sexo|boquete|anal|gozada/i.test(String(text||''));}
-  function criaSexyLinks(text){var tag='sex',low=String(text||'').toLowerCase();if(/funk|twerk|rebol/.test(low))tag='funk+twerk';else if(/boquete|chupar|oral/.test(low))tag='blowjob';else if(/anal/.test(low))tag='anal';else if(/cavalgar|sentar/.test(low))tag='cowgirl';else if(/gozar|gozada/.test(low))tag='cumshot';return 'https://www.pornhub.com/video/search?search='+tag+'\\nhttps://www.xvideos.com/?k='+tag+'\\nhttps://www.xnxx.com/search/'+tag;}
+  function criaSexyLinks(text){var tag='sex',low=String(text||'').toLowerCase();if(/funk|twerk|rebol/.test(low))tag='funk+twerk';else if(/boquete|chupar|oral/.test(low))tag='blowjob';else if(/anal/.test(low))tag='anal';else if(/cavalgar|sentar/.test(low))tag='cowgirl';else if(/gozar|gozada/.test(low))tag='cumshot';return 'https://www.pornhub.com/video/search?search='+tag+'\nhttps://www.xvideos.com/?k='+tag+'\nhttps://www.xnxx.com/search/'+tag;}
 `;
     if(html.indexOf('async function sendMessage')>=0&&html.indexOf('CRIA_WEB_SEARCH_V150')<0)html=html.replace('async function sendMessage',helpers+'async function sendMessage');
   }catch(e){console.warn('CRIA_PATCH_WEB error',e);}
