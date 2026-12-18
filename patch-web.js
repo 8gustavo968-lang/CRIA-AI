@@ -9,14 +9,14 @@ window.CRIA_PATCH_WEB = function(html) {
     var anime=/anime|temporada|epis[oó]dio|mang[aá]|shonen|lan[cç]amento|novo/i.test(low);
     var explicitYear=(query.match(/\\b(20\\d{2})\\b/)||[])[1];
     if(anime){
-      var title=query.replace(/\\b(pesquisa|pesquisar|busca|buscar|anime|novo|lançamento|lan[cç]amento|atual|recente|mais recente|temporada|de|do|da|sobre|pra mim)\\b/gi,' ').replace(/\\s+/g,' ').trim();
+      var title=query.replace(/\\b(pesquisa|pesquisar|busca|buscar|anime|novo|lançamento|lan[cç]amento|atual|recente|mais recente|temporada|de|do|da|sobre|pra mim)\\b/gi,' ').replace(/\\b20\\d{2}\\b/g,' ').replace(/\\s+/g,' ').trim();
       var url=title.length>2
         ? 'https://api.jikan.moe/v4/anime?q='+encodeURIComponent(title)+'&limit=12&order_by=start_date&sort=desc'
         : 'https://api.jikan.moe/v4/seasons/now?limit=20';
       try{
         var r=await fetch(url); if(!r.ok)throw new Error('Jikan '+r.status);
         var j=await r.json(), data=j.data||[];
-        if(title.length>2 && !explicitYear) data=data.filter(function(x){return !x.aired||!x.aired.from||x.aired.from.slice(0,4)>='2025';});
+        if(title.length>2 && !explicitYear) data=data.filter(function(x){return !!(x.aired&&x.aired.from&&x.aired.from.slice(0,4)>='2025');});
         if(explicitYear) data=data.filter(function(x){return x.aired&&x.aired.from&&x.aired.from.slice(0,4)===explicitYear;});
         data=data.slice(0,8);
         for(var k=0;k<data.length;k++){
