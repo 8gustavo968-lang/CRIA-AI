@@ -14,10 +14,10 @@
 <link rel="apple-touch-icon" href="./icon-192.svg"/>
 <style>
 html,body{margin:0;padding:0;height:100%;background:#0a0a0c;overflow:hidden}
-#boot{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#e63946;font-family:system-ui;font-size:16px;padding:24px;text-align:center;gap:12px;background:radial-gradient(ellipse at center,#1a0a0c 0%,#0a0a0c 70%)}
+#boot{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;color:#e63946;font-family:system-ui;font-size:16px;padding:24px;text-align:center;gap:12px;background:radial-gradient(ellipse at center,#1a0a0c 0%,#0a0a0c 70%)}
 #boot .msg{color:#9a9aa8;font-size:13px}
 #boot .err{color:#ff6b6b;font-size:13px;max-width:340px;word-break:break-word}
-iframe{border:0;width:100%;height:100%;position:fixed;inset:0;z-index:1}
+iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
 </style>
 </head>
 <body>
@@ -26,7 +26,6 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0;z-index:1}
   <div class="msg" id="status">iniciando</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.26.4/babel.min.js"></script>
 <script src="./patch-persona.js?v=188"></script>
 <script src="./patch-apis.js?v=185"></script>
 <script src="./patch-local.js?v=185"></script>
@@ -36,7 +35,7 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0;z-index:1}
 <script src="./patch-tone.js?v=185"></script>
 <script src="./patch-history.js?v=185"></script>
 <script src="./patch-voice.js?v=186"></script>
-<script src="./patch-auto-voice.js?v=205"></script>
+<script src="./patch-auto-voice.js?v=206"></script>
 <script src="./patch-free-voice.js?v=186"></script>
 <script src="./patch-vercel-agent.js?v=185"></script>
 <script src="./patch-time-notify.js?v=203"></script>
@@ -64,41 +63,18 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0;z-index:1}
     var msg=(err&&err.message)?err.message:String(err);
     if(boot) boot.innerHTML='<div>✦ Erro</div><div class="err">'+msg+'</div><div class="msg">Fecha e abre de novo</div><button onclick="location.reload()" style="margin-top:12px;padding:10px 16px;border-radius:8px;border:none;background:#e63946;color:#0a0a0c;font-weight:700;cursor:pointer">Tentar de novo</button>';
   }
-  function validatePatchedHtml(source, patchName){
-    if(typeof Babel==='undefined'||!Babel.transform) return true;
-    var re=/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi, match;
-    while((match=re.exec(source))){
-      var attrs=match[1]||'';
-      if(!/type\s*=\s*["']?text\/babel["']?/i.test(attrs)) continue;
-      if(!match[2].trim()) continue;
-      try{ Babel.transform(match[2],{presets:['react'],sourceType:'script'}); }
-      catch(err){ throw new Error(patchName+' gerou JSX/JavaScript inválido: '+(err.message||err)); }
-    }
-    return true;
-  }
   function applyAllPatches(html){
     var patches = ['CRIA_PATCH_PERSONA','CRIA_PATCH_APIS','CRIA_PATCH_LOCAL','CRIA_PATCH_UI','CRIA_PATCH_NOTICE','CRIA_PATCH_WEB','CRIA_PATCH_TONE','CRIA_PATCH_HISTORY','CRIA_PATCH_VOICE','CRIA_PATCH_AUTO_VOICE','CRIA_PATCH_FREE_VOICE','CRIA_PATCH_VERCEL_AGENT','CRIA_PATCH_TIME_NOTIFY','CRIA_PATCH_MEDIA','CRIA_PATCH_MIC','CRIA_PATCH_FILES','CRIA_PATCH_CORE','CRIA_PATCH_CHARACTER','CRIA_PATCH_PRO','CRIA_PATCH_FF','CRIA_PATCH_KNOWLEDGE','CRIA_PATCH_CHATPLUS','CRIA_PATCH_FISH_NOTIFY','CRIA_PATCH_UX','CRIA_PATCH_JARVIS','CRIA_PATCH_JARVIS_VOICE','CRIA_PATCH_ROTATE','CRIA_PATCH'];
-    var rejected=[];
-    for(var i=0;i<patches.length;i++){
-      var name=patches[i], fn=window[name];
-      if(typeof fn!=='function') continue;
-      try{
-        var candidate=fn(html);
-        if(typeof candidate!=='string'||!candidate.trim()) throw new Error('o patch não retornou HTML válido');
-        validatePatchedHtml(candidate,name);
-        html=candidate;
-      }catch(e){
-        rejected.push(name+': '+String(e.message||e));
-        console.error('Patch ignorado para proteger a inicialização:',name,e);
-      }
+    for (var i=0;i<patches.length;i++){
+      var fn = window[patches[i]];
+      if (typeof fn === 'function') { try { html = fn(html); } catch(e){ console.warn(patches[i], e); } }
     }
-    window.__CRIA_PATCH_DIAGNOSTICS__=rejected;
     return html;
   }
   (async function(){
     try{
       setStatus('iniciando…');
-      try{ if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=196').catch(function(){}); } }catch(e){}
+      try{ if('serviceWorker' in navigator){ navigator.serviceWorker.register('./sw.js?v=197').catch(function(){}); } }catch(e){}
       setStatus('baixando app…');
       var res=await fetch('./cria-github.zip?v=185');
       if(!res.ok) throw new Error('zip HTTP '+res.status);
@@ -108,39 +84,16 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0;z-index:1}
       var file=zip.file('cria-github/index.html');
       if(!file) throw new Error('index nao encontrado no zip');
       var html=await file.async('string');
-      var originalHtml=html;
       setStatus('aplicando patches…');
-      // Reativar as funcionalidades; os patches individuais já têm proteção contra falhas.
-      html = applyAllPatches(originalHtml);
+      html = applyAllPatches(html);
       setStatus('abrindo…');
       var iframe=document.createElement('iframe');
       iframe.setAttribute('allow','microphone; camera; autoplay; clipboard-write; notifications; display-capture');
       iframe.title='Cria';
-      var runtimeErrorReported=false;
-      window.addEventListener('message', function(ev){
-        if(!iframe || ev.source!==iframe.contentWindow || !ev.data || ev.data.type!=='CRIA_DIAGNOSTIC') return;
-        runtimeErrorReported=true;
-        fail(new Error('Erro ao iniciar o aplicativo: '+String(ev.data.message||'erro sem detalhes')+(ev.data.line?' (linha '+ev.data.line+')':'')));
-      });
-      var diagnosticScript = '<script>(function(){function report(m,l){try{parent.postMessage({type:"CRIA_DIAGNOSTIC",message:String(m||"erro"),line:l||0},"*")}catch(e){}}window.addEventListener("error",function(e){report(e.message||e.error,e.lineno)});window.addEventListener("unhandledrejection",function(e){report(e.reason&&e.reason.stack||e.reason||"promise rejeitada",0)});var old=console.error;console.error=function(){var a=[].slice.call(arguments);var s=a.map(function(x){return x&&x.stack||x&&x.message||String(x)}).join(" ");if(/SyntaxError|Unexpected token|Babel|Uncaught|Failed to compile|ReferenceError/i.test(s))report(s,0);if(old)old.apply(console,a)}})();<\/script>';
-      html=html.replace(/<head([^>]*)>/i,function(m,a){return m+diagnosticScript;});
       iframe.srcdoc=html;
-      iframe.onload=function(){ setTimeout(function(){
-        try {
-          var d=iframe.contentDocument;
-          var body=d&&d.body;
-          var blank=!body || (!body.innerText.trim() && body.children.length===0);
-          if(blank && !iframe.dataset.originalFallback){
-            iframe.dataset.originalFallback='1';
-            setStatus('recuperando versão original…');
-            iframe.srcdoc=originalHtml;
-            return;
-          }
-        } catch(e) { console.warn('Verificação de inicialização',e); }
-        if(!runtimeErrorReported && boot&&boot.parentNode) boot.remove();
-      },3500); };
+      iframe.onload=function(){ if(boot) boot.remove(); };
       document.body.appendChild(iframe);
-      setTimeout(function(){ if(!runtimeErrorReported && boot&&boot.parentNode) boot.remove(); },10000);
+      setTimeout(function(){ if(boot&&boot.parentNode) boot.remove(); },8000);
     }catch(err){ fail(err); }
   })();
 })();
