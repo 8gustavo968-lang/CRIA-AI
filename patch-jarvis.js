@@ -44,7 +44,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    function draw(){");
     lines.push("      var status = statusRef.current;");
     lines.push("      var speedMul = status==='listening' ? 1.8 : status==='thinking' ? 2.6 : status==='speaking' ? 1.5 : 1;");
-    lines.push("      var pulseMul = status==='listening' ? 1.25 : status==='thinking' ? 1.4 : status==='speaking' ? 1.35 : 1;");
+    lines.push("      var audioEnergy = status==='speaking' ? (window.__criaJarvisEnergy || 0) : 0;\n      var pulseMul = status==='listening' ? 1.25 : status==='thinking' ? 1.4 : status==='speaking' ? (1.05 + audioEnergy*2.4) : 1;");
     lines.push("      st.t += 0.016 * speedMul;");
     lines.push("      var cx = size/2, cy = size/2;");
     lines.push("      ctx.clearRect(0,0,size,size);");
@@ -56,10 +56,10 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        var rr = ring.r * (0.96 + 0.04*Math.sin(st.t*1.4 + ring.phase) * pulseMul);");
     lines.push("        var ang = st.t * ring.speed * 60 + ring.phase;");
     lines.push("        ctx.save(); ctx.translate(cx,cy); ctx.rotate(ang); ctx.beginPath();");
-    lines.push("        for(var a=0;a<=Math.PI*2;a+=0.08){ var wobble = 1 + 0.045*Math.sin(a*6 + st.t*3 + ring.phase); var x = Math.cos(a)*rr*wobble; var y = Math.sin(a)*rr*wobble; if(a===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }");
+    lines.push("        for(var a=0;a<=Math.PI*2;a+=0.08){ var wobble = 1 + (0.035 + audioEnergy*0.075)*Math.sin(a*6 + st.t*3 + ring.phase); var x = Math.cos(a)*rr*wobble; var y = Math.sin(a)*rr*wobble; if(a===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }");
     lines.push("        ctx.closePath(); ctx.strokeStyle = 'rgba(255,'+(40+i*20)+','+(55+i*15)+','+(0.35+ring.energy*0.35*pulseMul)+')'; ctx.lineWidth = ring.w; ctx.shadowColor='#e63946'; ctx.shadowBlur=12+i*3; ctx.stroke(); ctx.restore();");
     lines.push("      }");
-    lines.push("      var corePulse = 0.85 + 0.15*Math.sin(st.t*2.2)*pulseMul;");
+    lines.push("      var corePulse = 0.82 + 0.12*Math.sin(st.t*2.2) + (status==='speaking' ? audioEnergy*0.42 : 0);");
     lines.push("      var g1 = ctx.createRadialGradient(cx,cy,0,cx,cy,28*corePulse);");
     lines.push("      g1.addColorStop(0,'rgba(255,180,180,0.95)'); g1.addColorStop(0.35,'rgba(230,57,70,0.85)'); g1.addColorStop(1,'rgba(0,0,0,0)');");
     lines.push("      ctx.fillStyle=g1; ctx.beginPath(); ctx.arc(cx,cy,28*corePulse,0,Math.PI*2); ctx.fill();");
@@ -97,7 +97,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      } else {");
     lines.push("        var hist = messages.concat([{ role: 'user', text: text }]);");
     lines.push("        try { reply = await askCria(hist, { voice: false, image: null }); } catch (e) { reply = 'to on, manda de novo'; }");
-    lines.push("        reply = String(reply||'').split('|||')[0].trim() || 'pode repetir?';");
+    lines.push("        reply = String(reply||'').split('|||')[0].replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu, '').replace(/(^|\\s)(:D|:-D|:\\)|;\\)|<3)(?=\\s|$)/gi, ' ').replace(/\\s{2,}/g, ' ').trim() || 'pode repetir?';");
     lines.push("      }");
     lines.push("      setMessages(function(prev){ return prev.concat([{ role: 'user', text: text }, { role: 'assistant', text: reply }]); });");
     lines.push("      setCaption(reply.slice(0, 400));");
@@ -144,7 +144,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      <div style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:16, padding:24, width:'100%', maxWidth:440 }}>");
     lines.push("        <div onClick={toggleLive} style={{ width:220, height:220, position:'relative', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>");
     lines.push("          <canvas ref={canvasRef} style={{ position:'absolute', inset:0, width:'100%', height:'100%', borderRadius:'50%' }} />");
-    lines.push("          <div style={{ position:'relative', zIndex:2, display:'flex', flexDirection:'column', alignItems:'center', gap:7, pointerEvents:'none' }}><span style={{fontSize:25,filter:'drop-shadow(0 0 9px rgba(255,90,100,.8))',transform:speaking?'scale(1.18)':listening?'scale(1.08)':'scale(1)',transition:'transform .18s ease'}}>{mood==='happy'?'☺':mood==='soft'?'☻':mood==='surprised'?'◉':speaking?'◌':'•'}</span><span style={{fontSize:11,letterSpacing:3,color:'#ff6b6b',fontWeight:600,textTransform:'uppercase',textShadow:'0 0 12px rgba(230,57,70,0.8)'}}>{statusLabel}</span></div>");
+    lines.push("          <div style={{ position:'relative', zIndex:2, display:'flex', flexDirection:'column', alignItems:'center', gap:7, pointerEvents:'none' }}><div style={{width: speaking?30:22,height:speaking?30:22,borderRadius:'50%',border:'2px solid rgba(255,110,120,.9)',boxShadow:speaking?'0 0 18px 7px rgba(230,57,70,.55)':'0 0 10px 3px rgba(230,57,70,.3)',transform:speaking?'scale(1.15)':listening?'scale(1.08)':'scale(1)',transition:'all .12s ease'}} /><span style={{fontSize:11,letterSpacing:3,color:'#ff6b6b',fontWeight:600,textTransform:'uppercase',textShadow:'0 0 12px rgba(230,57,70,0.8)'}}>{statusLabel}</span></div>");
     lines.push("        </div>");
     lines.push("        <div style={{ color:'#ff6b6b', fontSize:15, textAlign:'center', minHeight:48, maxWidth:'92%', whiteSpace:'pre-wrap', wordBreak:'break-word' }}>{caption || (listening ? 'ouvindo...' : 'toque no anel ou digite')}</div>");
     lines.push("        {imgUrl ? (<img src={imgUrl} alt='gerada' style={{ maxWidth:'100%', borderRadius:12, border:'1px solid #333' }} />) : null}");
