@@ -50,7 +50,8 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
 <script src="./patch-chatplus.js?v=185"></script>
 <script src="./patch-fish-notify.js?v=185"></script>
 <script src="./patch-ux.js?v=185"></script>
-<script src="./patch-jarvis.js?v=185"></script>
+<script src="./patch-jarvis.js?v=186"></script>
+<script src="./patch-jarvis-voice.js?v=186"></script>
 <script src="./patch-rotate.js?v=185"></script>
 <script src="./patch.js?v=185"></script>
 <script>
@@ -63,7 +64,7 @@ iframe{border:0;width:100%;height:100%;position:fixed;inset:0}
     if(boot) boot.innerHTML='<div>✦ Erro</div><div class="err">'+msg+'</div><div class="msg">Fecha e abre de novo</div><button onclick="location.reload()" style="margin-top:12px;padding:10px 16px;border-radius:8px;border:none;background:#e63946;color:#0a0a0c;font-weight:700;cursor:pointer">Tentar de novo</button>';
   }
   function applyAllPatches(html){
-    var patches = ['CRIA_PATCH_PERSONA','CRIA_PATCH_APIS','CRIA_PATCH_LOCAL','CRIA_PATCH_UI','CRIA_PATCH_NOTICE','CRIA_PATCH_WEB','CRIA_PATCH_TONE','CRIA_PATCH_HISTORY','CRIA_PATCH_VOICE','CRIA_PATCH_AUTO_VOICE','CRIA_PATCH_FREE_VOICE','CRIA_PATCH_VERCEL_AGENT','CRIA_PATCH_TIME_NOTIFY','CRIA_PATCH_MEDIA','CRIA_PATCH_MIC','CRIA_PATCH_FILES','CRIA_PATCH_CORE','CRIA_PATCH_CHARACTER','CRIA_PATCH_PRO','CRIA_PATCH_FF','CRIA_PATCH_KNOWLEDGE','CRIA_PATCH_CHATPLUS','CRIA_PATCH_FISH_NOTIFY','CRIA_PATCH_UX','CRIA_PATCH_JARVIS','CRIA_PATCH_ROTATE','CRIA_PATCH'];
+    var patches = ['CRIA_PATCH_PERSONA','CRIA_PATCH_APIS','CRIA_PATCH_LOCAL','CRIA_PATCH_UI','CRIA_PATCH_NOTICE','CRIA_PATCH_WEB','CRIA_PATCH_TONE','CRIA_PATCH_HISTORY','CRIA_PATCH_VOICE','CRIA_PATCH_AUTO_VOICE','CRIA_PATCH_FREE_VOICE','CRIA_PATCH_VERCEL_AGENT','CRIA_PATCH_TIME_NOTIFY','CRIA_PATCH_MEDIA','CRIA_PATCH_MIC','CRIA_PATCH_FILES','CRIA_PATCH_CORE','CRIA_PATCH_CHARACTER','CRIA_PATCH_PRO','CRIA_PATCH_FF','CRIA_PATCH_KNOWLEDGE','CRIA_PATCH_CHATPLUS','CRIA_PATCH_FISH_NOTIFY','CRIA_PATCH_UX','CRIA_PATCH_JARVIS','CRIA_PATCH_JARVIS_VOICE','CRIA_PATCH_ROTATE','CRIA_PATCH'];
     for (var i=0;i<patches.length;i++){
       var fn = window[patches[i]];
       if (typeof fn === 'function') { try { html = fn(html); } catch(e){ console.warn(patches[i], e); } }
