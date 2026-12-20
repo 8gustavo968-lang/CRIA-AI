@@ -48,50 +48,10 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
 
   window.CRIA_JARVIS_NORMALIZE_TEXT=function(value){
     var source=String(value||"");
-    source=source.replace(/(?:^|[\\s.,!?;:])(?:[A-Za-zA-ÿ]\\s+){2,}[A-Za-zA-ÿ](?=$|[\\s.,!?;:])/g,function(run){
-      var lead=run.match(/^[\\s.,!?;:]/)||[""];
-      var body=run.slice(lead[0].length);
-      return lead[0]+body.replace(/\\s+/g,"");
+    source=source.replace(/(^|[^A-Za-z\u00C0-\u024F])((?:[A-Za-z\u00C0-\u024F]\s+){1,}[A-Za-z\u00C0-\u024F])(?=$|[^A-Za-z\u00C0-\u024F])/g,function(all,prefix,run){
+      return prefix+run.replace(/\s+/g,"");
     });
-    source=source.replace(/(^|[^A-Za-zA-ÿ])((?:[A-Za-zA-ÿ]\\s){3,}[A-Za-zA-ÿ])(?=$|[^A-Za-zA-ÿ])/g,function(all,pre,run){
-      return pre+run.replace(/\\s+/g,"");
-    });
-    var words=["a","a","e","e","o","eu","tu","voce","voces","voces","ele","ela","eles","elas","me","te","se","nos","nos","lhe","um","uma","uns","umas","de","do","da","dos","das","em","no","na","por","para","pra","pro","com","sem","que","quem","qual","como","quando","onde","porque","porque","mas","mais","menos","sim","nao","nao","talvez","tambem","ja","ainda","agora","entao","assim","muito","muita","bem","bom","boa","legal","certo","claro","pode","posso","quer","quero","queria","precisa","preciso","esta","esta","estou","estamos","estao","ta","ta","tem","tenho","temos","ser","sou","somos","foi","era","vai","vou","vamos","fazer","faz","faca","feito","fala","falou","fale","diga","dizer","diz","ajuda","ajudar","amo","amar","amor","obrigado","obrigada","valeu","ola","ola","oi","tudo","dia","noite","tarde","amanha","hoje","ontem","depois","antes","aqui","ali","la","isso","esse","essa","aquilo","seu","sua","meu","minha","nosso","nossa","outro","outra","todos","todas","cada","algum","alguma","nenhum","nenhuma","mudar","mudanca","manter","continua","continuar","corrigir","corrige","corrija","ajuste","ajustar","atualizar","verificar","testar","teste","funcionando","funcionar","resolvido","resolver","resolve","resolveu","resolva","texto","voz","dora","jarvis","cria","audio","audio","som","botao","botoes","parar","enviar","mensagem","mensagens","resposta","respostas","palavra","palavras","letra","letras","escrita","ortografia","portugues","brasileiro","normal","frase","frases","ponto","virgula","pergunta","problema","erro","microfone","celular","android","aplicativo","site","internet","pesquisa","pesquisar","arquivo","imagem","foto","video","musica","configuracao","configurar","correto","correta","errado","errada","entendi","entender","desculpa","desculpe","calma","tranquilo","tranquila","melhor","pior","pouco","tanto","todo","toda","mesmo","mesma","primeiro","primeira","segundo","segunda","perfeito","perfeita","tente","tenta","consegui","consegue","conseguimos","ver","olhar","ouvir","falar","falando","escutar","escuta","hoje","amanha","depois","logo","sempre","nunca","realmente","exatamente","so","somente","apenas","sobre","entre","contra","desde","apos","durante","sob","pelo","pela","pelos","pelas","ca","dentro","fora","cedo","tchau","opa","ei","ah","oh","poxa","caramba","beleza","pronto","pronta","respira","assistente","inteligente","frase","frases","voce","vou","ajudar","como","sim","nao","ola","tudo","bem"];
-    function segment(run){
-      if(/\\s{2,}/.test(run)){
-        return run.split(/\\s{2,}/).map(function(part){return part.replace(/\\s+/g,"");}).join(" ");
-      }
-      var joined=run.replace(/\\s+/g,"");
-      var lower=joined.toLocaleLowerCase("pt-BR");
-      var n=joined.length;
-      if(n<2)return joined;
-      var dp=new Array(n+1);
-      dp[n]={score:0,parts:[]};
-      for(var i=n-1;i>=0;i--){
-        var best={score:-Infinity,parts:[joined.slice(i)]};
-        for(var wi=0;wi<words.length;wi++){
-          var word=words[wi],wl=word.length;
-          if(!wl||i+wl>n||lower.slice(i,i+wl)!==word)continue;
-          var tail=dp[i+wl];
-          if(!tail)continue;
-          var score=tail.score+(wl===1?35:wl*100-40);
-          if(score>best.score)best={score:score,parts:[joined.slice(i,i+wl)].concat(tail.parts)};
-        }
-        for(var end=i+2;end<=Math.min(n,i+20);end++){
-          var unknownTail=dp[end];
-          if(!unknownTail)continue;
-          var len=end-i;
-          var unknownScore=unknownTail.score+len*30-30;
-          if(unknownScore>best.score)best={score:unknownScore,parts:[joined.slice(i,end)].concat(unknownTail.parts)};
-        }
-        dp[i]=best;
-      }
-      return dp[0].parts.join(" ");
-    }
-    source=source.replace(/(^|[^A-Za-zA-ÿ])((?:[A-Za-zA-ÿ]\\s+){1,}[A-Za-zA-ÿ])(?=$|[^A-Za-zA-ÿ])/g,function(all,prefix,run){
-      return prefix+segment(run);
-    });
-    return source.replace(/\\s{2,}/g," ").trim();
+    return source.replace(/\s{2,}/g," ").trim();
   };
 
   function stopCurrent(){
@@ -274,7 +234,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     }
     var voices=await getAvailableVoices();
     if(token!==window.__criaJarvisSpeakToken)return;
-    var brazil=voices.filter(function(v){return /^pt[-_]br$/i.test(v.lang||"")||/portugu[ee]s.*brasil/i.test(v.name||"");});
+    var brazil=voices.filter(function(v){return /^pt[-_]br$/i.test(v.lang||"")||/portugu[eê]s.*brasil/i.test(v.name||"");});
     var selected=brazil.filter(function(v){return /google/i.test(v.name||"");})[0]||brazil[0]||
       voices.filter(function(v){return /^pt([-_]|$)/i.test(v.lang||"");})[0]||null;
     return new Promise(function(resolve,reject){
@@ -317,9 +277,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   window.CRIA_JARVIS_SPEAK=async function(text,mood){
     var spoken=window.CRIA_JARVIS_NORMALIZE_TEXT?window.CRIA_JARVIS_NORMALIZE_TEXT(text):String(text||"");
     spoken=spoken
-      .replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu," ")
-      .replace(/(^|\\s)(:D|:-D|:)|;\\)|<3)(?=\\s|$)/gi," ")
-      .replace(/\\s{2,}/g," ").trim();
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu," ")
+      .replace(/\s{2,}/g," ").trim();
     if(!spoken)return {engine:window.CRIA_JARVIS_GET_VOICE()};
     var token=(Number(window.__criaJarvisSpeakToken)||0)+1;
     window.__criaJarvisSpeakToken=token;
