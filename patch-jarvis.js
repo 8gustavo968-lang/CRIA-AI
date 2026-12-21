@@ -1,1 +1,101 @@
-SEE_FILE
+window.CRIA_PATCH_JARVIS = function(html) {
+  try {
+    html = html.replace(/\/\*\s*CRIA_JARVIS_V[0-9]+\s*\*\//g, '');
+    html = html.replace(/const \[mode, setMode\] = useState\([^)]+\)/g, 'const [mode, setMode] = useState("jarvis")');
+    if (html.indexOf('CRIA_JARVIS_TAB') < 0 && html.indexOf('setMode("chat")') >= 0) {
+      html = html.replace(/<button onClick=\{\(\) => setMode\("chat"\)\}[^>]*>[\s\S]*?<\/button>/,
+        '<button onClick={() => setMode("jarvis")} style={{ ...styles.tabBtn, ...(mode === "jarvis" ? styles.tabBtnActive : {}) }}>{/* CRIA_JARVIS_TAB */}Inteligente</button>\n          $&');
+    }
+    if (html.indexOf('JarvisPanel messages={messages}') < 0) {
+      var panel = '\n      {mode === "jarvis" && (<JarvisPanel messages={messages} setMessages={setMessages} askCria={askCria} loading={loading} setLoading={setLoading} />)}\n';
+      if (html.indexOf('{showSettings && (') >= 0) html = html.replace('{showSettings && (', panel + '{showSettings && (');
+      else if (html.indexOf('{mode === "chat"') >= 0) html = html.replace('{mode === "chat"', panel + '{mode === "chat"');
+    }
+    if (html.indexOf('function JarvisPanel') >= 0) html = html.replace(/function JarvisPanel[\s\S]*?\n\}\n(?=function )/m, '');
+    var lines = [];
+    lines.push("/* CRIA_JARVIS_V183 */");
+    lines.push("function JarvisPanel({ messages, setMessages, askCria, loading, setLoading }) {");
+    lines.push("  const [jInput, setJInput] = useState('');");
+    lines.push("  const [caption, setCaption] = useState('');");
+    lines.push("  const [speaking, setSpeaking] = useState(false);");
+    lines.push("  const [listening, setListening] = useState(false);");
+    lines.push("  const [imgUrl, setImgUrl] = useState('');");
+    lines.push("  const [mood, setMood] = useState('neutral');");
+    lines.push("  const recogRef = useRef(null);");
+    lines.push("  const busyRef = useRef(false);");
+    lines.push("  const canvasRef = useRef(null);");
+    lines.push("  function cleanJarvisDisplay(value){ var s=String(value==null?'':value); try{if(window.CRIA_JARVIS_NORMALIZE_TEXT)s=window.CRIA_JARVIS_NORMALIZE_TEXT(s);}catch(e){} return s.replace(/([.,!?;:])([A-Za-z\\u00C0-\\u024F])/g,'$1 $2').replace(/\\s{2,}/g,' ').trim(); }");
+    lines.push("  function unlockJarvisAudio(){ try{if(window.speechSynthesis&&window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(e){} try{ var a=window.__criaJarvisAudioEl||new Audio(); window.__criaJarvisAudioEl=a; a.setAttribute('playsinline','true'); window.__criaJarvisAudioUnlocked=true; }catch(e){} }");
+    lines.push("  function hardStop(){ try{if(window.CRIA_JARVIS_STOP)window.CRIA_JARVIS_STOP();}catch(e){} try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){} setSpeaking(false); setLoading(false); busyRef.current=false; }");
+    lines.push("  async function jReply(text){");
+    lines.push("    if(!text) return;");
+    lines.push("    var low=String(text).toLowerCase().trim();");
+    lines.push("    if(/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto)$/.test(low)){ hardStop(); setCaption('ok, parei'); return; }");
+    lines.push("    if(busyRef.current) hardStop();");
+    lines.push("    busyRef.current=true; setLoading(true); setCaption('pensando...'); setImgUrl('');");
+    lines.push("    var reply='';");
+    lines.push("    try {");
+    lines.push("      var hist=[{role:'system',text:'Você é Dora. Português brasileiro informal, calorosa e direta. Respostas CURTAS (1-3 frases). NUNCA separe letras nem cole palavras: use espaços normais entre palavras. Acrescente no fim [[DORA:EMOCAO]] com neutral,happy,affectionate,sad,curious,surprised,confident,playful ou calm.'}].concat(messages,[{role:'user',text:text}]);");
+    lines.push("      try{ reply=await askCria(hist,{voice:false,image:null}); }catch(e){ reply='Tive um problema. Pode repetir?'; }");
+    lines.push("      reply=String(reply||'').replace(/\\|\\|\\|/g,' ').replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu,'').replace(/\\s{2,}/g,' ').trim()||'pode repetir?';");
+    lines.push("      reply=cleanJarvisDisplay(reply);");
+    lines.push("      var moodMatch=reply.match(/\\[\\[DORA:(neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\\]\\]/i);");
+    lines.push("      var chosenMood=moodMatch?moodMatch[1].toLowerCase():'neutral';");
+    lines.push("      reply=reply.replace(/\\s*\\[\\[DORA:(?:neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\\]\\]/g,'').trim();");
+    lines.push("      setMood(chosenMood);");
+    lines.push("      setMessages(function(prev){ return prev.concat([{role:'user',text:text},{role:'assistant',text:reply}]); });");
+    lines.push("      setCaption(reply.slice(0,400));");
+    lines.push("      setSpeaking(true);");
+    lines.push("      try {");
+    lines.push("        if(window.CRIA_JARVIS_SPEAK){ await window.CRIA_JARVIS_SPEAK(reply, chosenMood); setSpeaking(false); }");
+    lines.push("        else { setSpeaking(false); }");
+    lines.push("      } catch(e){ setSpeaking(false); console.warn('voz',e); setCaption(reply.slice(0,300)+' (sem audio)'); }");
+    lines.push("    } finally { setLoading(false); busyRef.current=false; }");
+    lines.push("  }");
+    lines.push("  function jSend(e){ if(e&&e.preventDefault)e.preventDefault(); unlockJarvisAudio(); var t=(jInput||'').trim(); if(!t)return; setJInput(''); jReply(t); }");
+    lines.push("  function toggleLive(){");
+    lines.push("    unlockJarvisAudio();");
+    lines.push("    var SR=window.SpeechRecognition||window.webkitSpeechRecognition;");
+    lines.push("    if(!SR){ setCaption('sem microfone'); return; }");
+    lines.push("    if(listening && recogRef.current){ var old=recogRef.current; recogRef.current=null; try{old.stop();}catch(e){} setListening(false); return; }");
+    lines.push("    var r=new SR(); r.lang='pt-BR'; r.continuous=true; r.interimResults=true;");
+    lines.push("    r.onresult=function(ev){");
+    lines.push("      var partial=''; for(var k=ev.resultIndex;k<ev.results.length;k++) partial+=ev.results[k][0].transcript+' ';");
+    lines.push("      if(/\\b(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto)\\b/i.test(partial)){ hardStop(); setCaption('ok, parei'); return; }");
+    lines.push("      var f=''; for(var i=ev.resultIndex;i<ev.results.length;i++) if(ev.results[i].isFinal) f+=ev.results[i][0].transcript;");
+    lines.push("      f=(f||'').trim(); if(!f) return;");
+    lines.push("      f=cleanJarvisDisplay(f); if(!f) return;");
+    lines.push("      var low=f.toLowerCase();");
+    lines.push("      if(/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto)$/.test(low)){ hardStop(); setCaption('ok, parei'); return; }");
+    lines.push("      if(busyRef.current||speaking) hardStop();");
+    lines.push("      jReply(f);");
+    lines.push("    };");
+    lines.push("    r.onerror=function(){ if(recogRef.current===r)recogRef.current=null; setListening(false); };");
+    lines.push("    r.onend=function(){ if(recogRef.current===r){ try{r.start();}catch(e){recogRef.current=null;setListening(false);} } else setListening(false); };");
+    lines.push("    recogRef.current=r; try{r.start(); setListening(true);}catch(e){setListening(false);}");
+    lines.push("  }");
+    lines.push("  var statusLabel = listening ? 'ouvindo' : loading ? 'pensando' : speaking ? 'falando' : 'toque';");
+    lines.push("  return (");
+    lines.push("    <main style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', background:'#000', color:'#f2f2f4', overflow:'hidden', position:'relative', minHeight:'65vh' }}>");
+    lines.push("      <div style={{ position:'absolute', inset:0, background:'radial-gradient(ellipse at 50% 45%, #1a0508 0%, #000 70%)', pointerEvents:'none' }} />");
+    lines.push("      <div style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:16, padding:24, width:'100%', maxWidth:440 }}>");
+    lines.push("        <div onClick={toggleLive} style={{ width:'min(220px, 64vw)', height:'min(220px, 64vw)', borderRadius:'50%', border:'2px solid rgba(230,57,70,0.45)', boxShadow: listening ? '0 0 40px rgba(230,57,70,0.35)' : speaking ? '0 0 50px rgba(230,57,70,0.5)' : '0 0 20px rgba(230,57,70,0.15)', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', background:'radial-gradient(circle at center, rgba(230,57,70,0.25), transparent 70%)' }}>");
+    lines.push("          <div style={{ textAlign:'center' }}><div style={{ width: listening||speaking ? 28 : 18, height: listening||speaking ? 28 : 18, margin:'0 auto 8px', borderRadius:'50%', background:'#e63946', boxShadow:'0 0 16px #e63946', transition:'all .15s' }} /><span style={{ fontSize:11, letterSpacing:3, color:'#ff6b6b', fontWeight:600, textTransform:'uppercase' }}>{statusLabel}</span></div>");
+    lines.push("        </div>");
+    lines.push("        <div style={{ color:'#ff6b6b', fontSize:15, textAlign:'center', minHeight:48, maxWidth:'92%', whiteSpace:'pre-wrap', wordBreak:'break-word' }}>{caption || (listening ? 'ouvindo...' : 'toque no anel ou digite')}</div>");
+    lines.push("        {imgUrl ? (<img src={imgUrl} alt='gerada' style={{ maxWidth:'100%', borderRadius:12, border:'1px solid #333' }} />) : null}");
+    lines.push("        <form onSubmit={jSend} style={{ display:'flex', gap:4, width:'calc(100vw - 48px)', maxWidth:'calc(100vw - 48px)', minWidth:0, boxSizing:'border-box', alignItems:'center' }}>");
+    lines.push("          <input value={jInput} onChange={function(e){ setJInput(e.target.value); }} placeholder='digite aqui...' style={{ flex:'1 1 0%', minWidth:0, width:0, boxSizing:'border-box', background:'#0c0c0e', border:'1px solid #222', borderRadius:14, padding:'12px 8px', color:'#f2f2f4', outline:'none', fontSize:14 }} />");
+    lines.push("          <button type='button' onClick={hardStop} style={{ background:'#333', border:'none', borderRadius:14, padding:'12px 8px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>PARAR</button>");
+    lines.push("          <button type='submit' style={{ background:'#e63946', border:'none', borderRadius:14, padding:'12px 9px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>ENVIAR</button>");
+    lines.push("        </form>");
+    lines.push("      </div>");
+    lines.push("    </main>");
+    lines.push("  );");
+    lines.push("}");
+    var component = lines.join('\n');
+    if (html.indexOf('function ChatView') >= 0) html = html.replace('function ChatView', component + 'function ChatView');
+    else if (html.indexOf('function Cria(') >= 0) html = html.replace('function Cria(', component + 'function Cria(');
+  } catch (e) { console.warn('CRIA_PATCH_JARVIS', e); }
+  return html;
+};
