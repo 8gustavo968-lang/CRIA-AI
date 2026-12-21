@@ -95,7 +95,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     var result=null;
     for(var i=0;i<80;i++){
       if(token!==window.__criaJarvisSpeakToken)throw new Error("Fala cancelada.");
-      await new Promise(function(resolve){setTimeout(resolve,240);});
+      if(i>0)await new Promise(function(resolve){setTimeout(resolve,80);});
       var poll=await fetch("https://api.tts.ai/v1/speech/results/?uuid="+encodeURIComponent(job.uuid));
       if(!poll.ok)throw new Error("poll HTTP "+poll.status);
       result=await poll.json();
