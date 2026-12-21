@@ -148,7 +148,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  }");
     lines.push("  var statusLabel = listening ? 'ouvindo' : loading ? 'pensando' : speaking ? 'falando' : 'toque';");
     lines.push("  return (");
-    lines.push("    <main style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', background:'#000', color:'#f2f2f4', overflow:'hidden', position:'relative', minHeight:'65vh' }}>");
+    lines.push("    <main style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', justifyContent:'center', background:'#000', color:'#f2f2f4', overflowY:'auto', overflowX:'hidden', position:'relative', minHeight:'65vh' }}>");
     lines.push("      <div style={{ position:'absolute', inset:0, background:'radial-gradient(ellipse at 50% 45%, #1a0508 0%, #000 70%)', pointerEvents:'none' }} />");
     lines.push("      <div style={{ position:'relative', zIndex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:16, padding:24, width:'100%', maxWidth:440 }}>");
     lines.push("        <div onClick={toggleLive} style={{ width:'min(220px, 64vw)', height:'min(220px, 64vw)', borderRadius:'50%', cursor:'pointer', position:'relative' }}>");
