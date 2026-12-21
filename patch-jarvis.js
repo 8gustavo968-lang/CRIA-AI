@@ -96,7 +96,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      reply=cleanJarvisDisplay(reply);");
     lines.push("      var moodMatch=reply.match(/\\[\\[DORA:\\s*(neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\\]\\]/i);");
     lines.push("      var chosenMood=moodMatch?moodMatch[1].toLowerCase():'neutral';");
-    lines.push("      reply=reply.replace(/\\s*\\[\\[[^\\]]*\\]\\]/g,'').replace(/\\s{2,}/g,' ').trim();");
+    lines.push("      reply=reply.replace(/\\s*\\[\\[[^\\]]*\\]\\]/g,'').replace(/\\bk{2,}\\b/gi,'haha').replace(/\\s{2,}/g,' ').trim();");
     lines.push("      setMood(chosenMood);");
     lines.push("      setMessages(function(prev){ return prev.concat([{role:'user',text:text},{role:'assistant',text:reply}]); });");
     lines.push("      setCaption(reply);");
@@ -126,6 +126,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    r.onresult=function(ev){");
     lines.push("      var partial=''; for(var k=ev.resultIndex;k<ev.results.length;k++) partial+=ev.results[k][0].transcript+' ';");
     lines.push("      partial=(partial||'').trim();");
+    lines.push("      if(partial && !busyRef.current && !speakingRef.current) setCaption(partial);");
     lines.push("      if((busyRef.current||speakingRef.current) && /\\b(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto)\\b/i.test(partial)){ hardStop(); setCaption('ok, parei'); return; }");
     lines.push("      var f=''; for(var i2=ev.resultIndex;i2<ev.results.length;i2++) if(ev.results[i2].isFinal) f+=ev.results[i2][0].transcript;");
     lines.push("      if(interimTimerRef.current){ clearTimeout(interimTimerRef.current); interimTimerRef.current=null; }");
@@ -135,7 +136,8 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("        interimTimerRef.current=setTimeout(function(){ interimTimerRef.current=null; sendHeard(partial); }, wait);");
     lines.push("      }");
     lines.push("    };");
-    lines.push("    r.onerror=function(){ if(recogRef.current===r)recogRef.current=null; setListening(false); };");
+    lines.push("    r.onstart=function(){ setListening(true); setCaption('ouvindo... pode falar'); };");
+    lines.push("    r.onerror=function(ev){ if(recogRef.current===r)recogRef.current=null; setListening(false); var err=ev&&ev.error?ev.error:''; if(err==='not-allowed'||err==='service-not-allowed')setCaption('libera o microfone nas permissoes do navegador'); else if(err==='no-speech')setCaption('nao ouvi nada, toca no orbe e fala de novo'); else if(err&&err!=='aborted')setCaption('microfone falhou ('+err+'), toca no orbe pra tentar de novo'); };");
     lines.push("    r.onend=function(){ if(recogRef.current===r){ try{r.start();}catch(e){recogRef.current=null;setListening(false);} } else setListening(false); };");
     lines.push("    recogRef.current=r; try{r.start(); setListening(true);}catch(e){setListening(false);}");
     lines.push("  }");
