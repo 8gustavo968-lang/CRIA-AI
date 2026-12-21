@@ -1,11 +1,11 @@
-/* CRIA JARVIS VOICE V7
-   Google/Android SpeechSynthesis + Kokoro pf_dora with independent selection.
+/* CRIA JARVIS VOICE V8
+   Kokoro pf_dora + multi-key + safe text normalize + Google fallback
 */
 window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   try {
     if (typeof html !== "string" || html.indexOf("function JarvisPanel") < 0) return html;
-    if (html.indexOf("CRIA_JARVIS_DORA_V7") < 0) {
-      var helper = String.raw`/* CRIA_JARVIS_DORA_V7 */
+    if (html.indexOf("CRIA_JARVIS_DORA_V8") < 0) {
+      var helper = String.raw`/* CRIA_JARVIS_DORA_V8 */
 (function(){
   function safeGet(k, fallback){try{var v=localStorage.getItem(k);return v===null?(fallback||""):v;}catch(e){return fallback||"";}}
   function safeSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
@@ -24,14 +24,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     }
     return headers;
   };
-  window.CRIA_JARVIS_GET_VOICE=function(){
-    safeSet("cria_jarvis_voice_engine","dora");
-    return "dora";
-  };
-  window.CRIA_JARVIS_SET_VOICE=function(){
-    safeSet("cria_jarvis_voice_engine","dora");
-    return "dora";
-  };
+  window.CRIA_JARVIS_GET_VOICE=function(){ safeSet("cria_jarvis_voice_engine","dora"); return "dora"; };
+  window.CRIA_JARVIS_SET_VOICE=function(){ safeSet("cria_jarvis_voice_engine","dora"); return "dora"; };
   window.CRIA_TTS_CONFIGURE=function(){
     for(var n=1;n<=3;n++){
       var key="cria_tts_key_"+n;
@@ -43,15 +37,28 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       else{try{localStorage.removeItem(key);}catch(e){}}
     }
     window.CRIA_JARVIS_SET_VOICE("dora");
-    alert("Configuracao da Dora salva. Pode usar ate 3 chaves: quando uma acaba ou da erro, a proxima entra.");
+    alert("Ate 3 chaves salvas. Quando uma acaba, a proxima entra automaticamente.");
   };
 
   window.CRIA_JARVIS_NORMALIZE_TEXT=function(value){
     var source=String(value||"");
-    source=source.replace(/(^|[^A-Za-z\u00C0-\u024F])((?:[A-Za-z\u00C0-\u024F]\s+){1,}[A-Za-z\u00C0-\u024F])(?=$|[^A-Za-z\u00C0-\u024F])/g,function(all,prefix,run){
-      return prefix+run.replace(/\s+/g,"");
-    });
-    return source.replace(/\s{2,}/g," ").trim();
+    if(!source) return "";
+    var letterSpaced=/(?:^|[\s.,!?;:])(?:[A-Za-z\u00C0-\u024F]\s+){2,}[A-Za-z\u00C0-\u024F](?:$|[\s.,!?;:])/.test(source);
+    if(letterSpaced){
+      source=source.replace(/(^|[^A-Za-z\u00C0-\u024F])((?:[A-Za-z\u00C0-\u024F]\s+){1,}[A-Za-z\u00C0-\u024F])(?=$|[^A-Za-z\u00C0-\u024F])/g,function(all,pre,run){
+        return pre+run.replace(/\s+/g,"");
+      });
+    }
+    source=source.replace(/([.,!?;:])([A-Za-z\u00C0-\u024F])/g,"$1 $2");
+    source=source.replace(/\b(posso)(ajudar)\b/gi,"$1 $2");
+    source=source.replace(/\b(to|tô|ta|tá|te)(ouvindo|aqui|bem|pronta|pronto)\b/gi,"$1 $2");
+    source=source.replace(/\b(tudo)(bem|certo|ok)\b/gi,"$1 $2");
+    source=source.replace(/\b(como)(posso|vai|assim)\b/gi,"$1 $2");
+    source=source.replace(/\b(pode|podeis)(falar|repetir|ajudar)\b/gi,"$1 $2");
+    source=source.replace(/\b(estou|to|tô)(aqui|pronta|pronto|ouvindo)\b/gi,"$1 $2");
+    source=source.replace(/\b(me)(chama|fala|diz)\b/gi,"$1 $2");
+    source=source.replace(/\s{2,}/g," ").trim();
+    return source;
   };
 
   function stopCurrent(){
@@ -82,19 +89,11 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   }
 
   function saveDoraTtsStatus(info){
-    try{
-      info.checkedAt=new Date().toISOString();
-      window.__criaDoraTtsStatus=info;
-      safeSet("cria_jarvis_tts_status",JSON.stringify(info));
-    }catch(e){}
+    try{info.checkedAt=new Date().toISOString();window.__criaDoraTtsStatus=info;safeSet("cria_jarvis_tts_status",JSON.stringify(info));}catch(e){}
   }
   function readDoraRateHeaders(response){
     function read(name){try{return response.headers.get(name);}catch(e){return null;}}
-    return {
-      rateLimit:read("X-RateLimit-Limit"),
-      rateRemaining:read("X-RateLimit-Remaining"),
-      rateReset:read("X-RateLimit-Reset")
-    };
+    return {rateLimit:read("X-RateLimit-Limit"),rateRemaining:read("X-RateLimit-Remaining"),rateReset:read("X-RateLimit-Reset")};
   }
   window.CRIA_JARVIS_TTS_STATUS=function(){
     try{return JSON.parse(safeGet("cria_jarvis_tts_status","null"))||window.__criaDoraTtsStatus||null;}
@@ -108,8 +107,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       language:"pt",
       text:text,
       format:"mp3",
-      speed:0.92,
-      instructions:"Voz feminina brasileira jovem, extremamente natural e humanizada, como uma amiga falando de perto. Tom caloroso, leve sorriso na voz, ritmo conversacional, pausas curtas e naturais entre frases, sem robotismo, sem exagero. Diccao clara e proxima."
+      speed:1.0,
+      instructions:"Voz feminina brasileira jovem, natural e humanizada. Fale rapido o suficiente para conversa, com tom caloroso e pausas curtas. Sem robotismo."
     });
     var response=null;
     var attempts=window.CRIA_TTS_KEYS?window.CRIA_TTS_KEYS().length+1:1;
@@ -117,7 +116,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       var requestHeaders=(attempt<attempts-1&&window.CRIA_TTS_HEADERS)?window.CRIA_TTS_HEADERS():{"Content-Type":"application/json"};
       response=await fetch("https://api.tts.ai/v1/tts/",{method:"POST",headers:requestHeaders,body:payload});
       if(response.ok||(response.status!==401&&response.status!==403&&response.status!==429))break;
-      if(response.status===429&&attempt<attempts-1)await new Promise(function(resolve){setTimeout(resolve,350);});
+      if(response.status===429&&attempt<attempts-1)await new Promise(function(resolve){setTimeout(resolve,250);});
     }
     if(!response.ok){
       var message="",errorData=null,errorCode="";
@@ -125,45 +124,35 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
         errorData=await response.json();
         var bodyError=errorData&&errorData.error;
         errorCode=(bodyError&&typeof bodyError==="object"?(bodyError.code||""):bodyError)||errorData.code||"";
-        message=(bodyError&&typeof bodyError==="object"?(bodyError.message||""):"")||errorData.detail||errorData.message||String(bodyError||"")||JSON.stringify(errorData);
+        message=(bodyError&&typeof bodyError==="object"?(bodyError.message||""):"")||errorData.detail||errorData.message||String(bodyError||"")||"";
       }catch(e){try{message=await response.text();}catch(ex){}}
       var category=response.status===402||errorCode==="insufficient_credits"?"character_limit_reached":
         response.status===429||errorCode==="rate_limited"?"request_rate_limit":
         response.status===401||response.status===403?"authentication_or_permission":"api_error";
-      var errorObject=errorData&&errorData.error&&typeof errorData.error==="object"?errorData.error:errorData;
-      saveDoraTtsStatus(Object.assign({state:category,httpStatus:response.status,errorCode:String(errorCode||""),message:String(message||"").slice(0,220),charactersAvailable:errorObject&&errorObject.characters_available!=null?errorObject.characters_available:(errorObject&&errorObject.credits_available!=null?errorObject.credits_available:null),creditsRemaining:errorObject&&errorObject.credits_remaining!=null?errorObject.credits_remaining:null},readDoraRateHeaders(response)));
-      var label=category==="character_limit_reached"?"A cota de caracteres da Dora foi atingida.":
-        category==="request_rate_limit"?"A Dora atingiu o limite temporario de requisicoes.":
-        category==="authentication_or_permission"?"A chave ou a permissao da Dora foi recusada.":"A API da Dora retornou um erro.";
-      throw new Error(label+" TTS.ai HTTP "+response.status+(message?" — "+String(message).slice(0,180):""));
+      saveDoraTtsStatus(Object.assign({state:category,httpStatus:response.status,errorCode:String(errorCode||""),message:String(message||"").slice(0,220)},readDoraRateHeaders(response)));
+      throw new Error("Dora TTS HTTP "+response.status+(message?" — "+String(message).slice(0,120):""));
     }
     var type=(response.headers.get("content-type")||"").toLowerCase();
     if(type.indexOf("audio/")>=0||type.indexOf("octet-stream")>=0){
-      saveDoraTtsStatus(Object.assign({state:"last_request_succeeded",httpStatus:response.status,creditsRemaining:null,creditsKnown:false},readDoraRateHeaders(response)));
+      saveDoraTtsStatus(Object.assign({state:"last_request_succeeded",httpStatus:response.status},readDoraRateHeaders(response)));
       return URL.createObjectURL(await response.blob());
     }
     var job=await response.json();
-    saveDoraTtsStatus(Object.assign({
-      state:job.credits_remaining===0?"character_limit_reached":"last_request_succeeded",
-      httpStatus:response.status,
-      creditsRemaining:job.credits_remaining==null?null:Number(job.credits_remaining),
-      creditsUsed:job.credits_used==null?null:Number(job.credits_used),
-      creditsKnown:job.credits_remaining!=null
-    },readDoraRateHeaders(response)));
+    saveDoraTtsStatus(Object.assign({state:"last_request_succeeded",httpStatus:response.status,creditsRemaining:job.credits_remaining==null?null:Number(job.credits_remaining)},readDoraRateHeaders(response)));
     if(job.result_url)return job.result_url;
-    if(!job.uuid)throw new Error(job.detail||job.error||"A API nao retornou o identificador do audio.");
+    if(!job.uuid)throw new Error(job.detail||job.error||"TTS sem uuid");
     var result=null;
-    for(var i=0;i<50;i++){
+    for(var i=0;i<40;i++){
       if(token!==window.__criaJarvisSpeakToken)throw new Error("Fala cancelada.");
-      await new Promise(function(resolve){setTimeout(resolve,1200);});
+      await new Promise(function(resolve){setTimeout(resolve,800);});
       var poll=await fetch("https://api.tts.ai/v1/speech/results/?uuid="+encodeURIComponent(job.uuid));
-      if(!poll.ok)throw new Error("Consulta do audio HTTP "+poll.status);
+      if(!poll.ok)throw new Error("poll HTTP "+poll.status);
       result=await poll.json();
       if(result.status==="completed"&&result.result_url)break;
-      if(result.status==="failed")throw new Error(result.error||"A geracao da voz Dora falhou.");
+      if(result.status==="failed")throw new Error(result.error||"TTS falhou");
     }
     if(token!==window.__criaJarvisSpeakToken)throw new Error("Fala cancelada.");
-    if(!result||!result.result_url)throw new Error("A Dora demorou mais de um minuto para gerar o audio.");
+    if(!result||!result.result_url)throw new Error("TTS demorou demais");
     return result.result_url;
   }
 
@@ -188,18 +177,18 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       audio.src=url;
       audio.volume=0.95;
       audio.onended=function(){finish();};
-      audio.onerror=function(){finish(new Error("O navegador nao conseguiu reproduzir o audio da Dora."));};
+      audio.onerror=function(){finish(new Error("Falha ao tocar audio Dora"));};
       audio.onpause=function(){if(token!==window.__criaJarvisSpeakToken)finish();};
-      try{audio.load();}catch(loadError){}
+      try{audio.load();}catch(e){}
       try{
         var started=audio.play();
-        if(started&&typeof started.catch==="function")started.catch(function(error){finish(error||new Error("Reproducao bloqueada pelo navegador."));});
+        if(started&&typeof started.catch==="function")started.catch(function(error){finish(error||new Error("play bloqueado"));});
       }catch(error){finish(error);}
     });
   }
 
   async function speakDora(text,token){
-    var parts=splitText(text,460);
+    var parts=splitText(text,480);
     if(!parts.length)return;
     for(var i=0;i<parts.length;i++){
       if(token!==window.__criaJarvisSpeakToken)return;
@@ -214,80 +203,52 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       var synth=window.speechSynthesis;
       var existing=synth.getVoices?synth.getVoices():[];
       if(existing&&existing.length){resolve(existing);return;}
-      var completed=false;
-      var timer=setTimeout(finish,1100);
-      function finish(){
-        if(completed)return;
-        completed=true;
-        clearTimeout(timer);
-        try{synth.removeEventListener("voiceschanged",onChanged);}catch(e){}
-        resolve(synth.getVoices?synth.getVoices():[]);
-      }
+      var done=false;
+      var timer=setTimeout(finish,900);
+      function finish(){if(done)return;done=true;clearTimeout(timer);try{synth.removeEventListener("voiceschanged",onChanged);}catch(e){}resolve(synth.getVoices?synth.getVoices():[]);}
       function onChanged(){finish();}
       try{synth.addEventListener("voiceschanged",onChanged);}catch(e){}
     });
   }
 
   async function speakGoogle(text,token){
-    if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined"){
-      throw new Error("A voz Google/Android nao esta disponivel neste navegador.");
-    }
+    if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")throw new Error("sem speechSynthesis");
     var voices=await getAvailableVoices();
     if(token!==window.__criaJarvisSpeakToken)return;
     var brazil=voices.filter(function(v){return /^pt[-_]br$/i.test(v.lang||"")||/portugu[eê]s.*brasil/i.test(v.name||"");});
-    var selected=brazil.filter(function(v){return /google/i.test(v.name||"");})[0]||brazil[0]||
-      voices.filter(function(v){return /^pt([-_]|$)/i.test(v.lang||"");})[0]||null;
+    var selected=brazil.filter(function(v){return /google/i.test(v.name||"");})[0]||brazil[0]||voices.filter(function(v){return /^pt([-_]|$)/i.test(v.lang||"");})[0]||null;
     return new Promise(function(resolve,reject){
       if(token!==window.__criaJarvisSpeakToken){resolve();return;}
       var synth=window.speechSynthesis;
-      synth.cancel();
-      var utterance=new SpeechSynthesisUtterance(text.slice(0,7000));
-      window.__criaGoogleJarvisUtterance=utterance;
+      try{synth.cancel();}catch(e){}
+      var utterance=new SpeechSynthesisUtterance(text.slice(0,5000));
       utterance.lang="pt-BR";
-      utterance.rate=0.94;
+      utterance.rate=1.05;
       utterance.pitch=1.08;
       utterance.volume=1;
       if(selected)utterance.voice=selected;
       var finished=false;
       function finish(error){
-        if(finished)return;
-        finished=true;
+        if(finished)return;finished=true;
         clearTimeout(watchdog);
         window.__criaJarvisEnergy=0;
-        window.__criaGoogleJarvisUtterance=null;
         if(token!==window.__criaJarvisSpeakToken)resolve();
-        else if(error)reject(error);
-        else resolve();
+        else if(error)reject(error);else resolve();
       }
-      var watchdog=setTimeout(function(){
-        finish(new Error("A voz de reserva nao respondeu apos 30 segundos."));
-        try{synth.cancel();}catch(e){}
-      },30000);
-      utterance.onstart=function(){window.__criaJarvisEnergy=0.22;};
-      utterance.onboundary=function(){window.__criaJarvisEnergy=0.34;};
+      var watchdog=setTimeout(function(){finish(new Error("timeout voz"));try{synth.cancel();}catch(e){}},25000);
       utterance.onend=function(){finish();};
-      utterance.onerror=function(event){
-        finish(new Error("A voz Google/Android falhou: "+(event&&event.error?event.error:"erro de reproducao")));
-      };
-      try{synth.resume();synth.speak(utterance);}
-      catch(error){finish(error);}
+      utterance.onerror=function(ev){finish(new Error(ev&&ev.error?ev.error:"erro voz"));};
+      try{synth.resume();synth.speak(utterance);}catch(error){finish(error);}
     });
   }
 
   window.CRIA_JARVIS_SPEAK=async function(text,mood){
     var spoken=window.CRIA_JARVIS_NORMALIZE_TEXT?window.CRIA_JARVIS_NORMALIZE_TEXT(text):String(text||"");
-    spoken=spoken
-      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu," ")
-      .replace(/\s{2,}/g," ").trim();
+    spoken=spoken.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu," ").replace(/\s{2,}/g," ").trim();
     if(!spoken)return {engine:window.CRIA_JARVIS_GET_VOICE()};
     var token=(Number(window.__criaJarvisSpeakToken)||0)+1;
     window.__criaJarvisSpeakToken=token;
     stopCurrent();
-    var engine=window.CRIA_JARVIS_GET_VOICE();
-    if(engine==="google"){
-      await speakGoogle(spoken,token);
-      return {engine:"google"};
-    }
     try{
       await speakDora(spoken,token);
       if(token!==window.__criaJarvisSpeakToken)return {engine:"dora",cancelled:true};
@@ -295,16 +256,21 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     }catch(error){
       if(token!==window.__criaJarvisSpeakToken)return {engine:"dora",cancelled:true};
       window.__criaJarvisVoiceError=error&&error.message?error.message:String(error);
-      console.warn("Dora indisponivel; usando voz Google/Android como reserva:",window.__criaJarvisVoiceError);
-      await speakGoogle(spoken,token);
-      return {engine:"google",fallback:true,error:window.__criaJarvisVoiceError};
+      console.warn("Dora TTS falhou, fallback Google:",window.__criaJarvisVoiceError);
+      try{
+        await speakGoogle(spoken,token);
+        return {engine:"google",fallback:true,error:window.__criaJarvisVoiceError};
+      }catch(e2){
+        console.warn("Google TTS tambem falhou",e2);
+        throw error;
+      }
     }
   };
 })();`;
       html = html.replace("function JarvisPanel", helper + "\nfunction JarvisPanel");
     }
   } catch(e) {
-    console.warn("CRIA_PATCH_JARVIS_VOICE_V7",e);
+    console.warn("CRIA_PATCH_JARVIS_VOICE_V8",e);
   }
   return html;
 };
