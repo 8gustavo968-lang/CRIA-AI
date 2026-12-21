@@ -153,7 +153,6 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("          <input value={jInput} onChange={function(e){ setJInput(e.target.value); }} placeholder='digite aqui...' style={{ flex:'1 1 0%', minWidth:0, width:0, boxSizing:'border-box', background:'#0c0c0e', border:'1px solid #222', borderRadius:14, padding:'12px 8px', color:'#f2f2f4', outline:'none', fontSize:14 }} />");
     lines.push("          <button type='button' onClick={hardStop} style={{ background:'#333', border:'none', borderRadius:14, padding:'12px 8px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>PARAR</button>");
     lines.push("          <button type='submit' style={{ background:'#e63946', border:'none', borderRadius:14, padding:'12px 9px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>ENVIAR</button>");
-    lines.push("          <button type='button' title='Configurar voz premium' onClick={() => { if(window.CRIA_ELEVEN_CONFIGURE) window.CRIA_ELEVEN_CONFIGURE(); }} style={{ background:'transparent', border:'1px solid #e63946', borderRadius:14, padding:'12px 7px', fontSize:11, flex:'0 0 auto', whiteSpace:'nowrap', color:'#ff8a8a', fontWeight:700 }}>VOZ ★</button>");
     lines.push("        </form>");
     lines.push("      </div>");
     lines.push("    </main>");

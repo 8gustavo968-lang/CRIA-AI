@@ -15,15 +15,6 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   };
   window.CRIA_JARVIS_GET_VOICE=function(){ safeSet("cria_jarvis_voice_engine","dora"); return "dora"; };
   window.CRIA_JARVIS_SET_VOICE=function(){ safeSet("cria_jarvis_voice_engine","dora"); return "dora"; };
-  window.CRIA_ELEVEN_CONFIGURE=function(){
-    var key=prompt("Chave da ElevenLabs (vazio remove; Cancelar mantem):",safeGet("cria_eleven_key",""));
-    if(key===null)return; key=key.trim();
-    if(key)safeSet("cria_eleven_key",key); else{try{localStorage.removeItem("cria_eleven_key");}catch(e){}}
-    var voice=prompt("ID da voz brasileira na ElevenLabs (ex.: o codigo da voz que voce escolheu):",safeGet("cria_eleven_voice",""));
-    if(voice===null)return; voice=voice.trim();
-    if(voice)safeSet("cria_eleven_voice",voice); else{try{localStorage.removeItem("cria_eleven_voice");}catch(e){}}
-    alert(key&&voice?"Voz premium ligada! Ela vai usar a ElevenLabs.":"Voz premium desligada. Ela usa a voz expressiva padrao.");
-  };
   window.CRIA_TTS_CONFIGURE=function(){
     for(var n=1;n<=3;n++){ var key="cria_tts_key_"+n; var previous=safeGet(key,""); var value=prompt("Chave TTS.ai "+n+" (vazio remove; Cancelar mantem):",previous); if(value===null)break; value=value.trim(); if(value)safeSet(key,value); else{try{localStorage.removeItem(key);}catch(e){}} }
     window.CRIA_JARVIS_SET_VOICE("dora"); alert("Ate 3 chaves salvas.");
@@ -134,35 +125,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     if(!result||!result.result_url)throw new Error("TTS demorou demais");
     return result.result_url;
   }
-  async function createElevenAudio(text,token,mood){
-    var key=safeGet("cria_eleven_key","").trim(), voice=safeGet("cria_eleven_voice","").trim();
-    if(!key||!voice)throw new Error("ElevenLabs nao configurada");
-    var tagByMood={happy:"[happily] ",playful:"[playfully] ",affectionate:"[warmly] ",calm:"[calmly] ",curious:"[curiously] ",surprised:"[surprised] ",sad:"[sadly] ",confident:"[confidently] ",neutral:""};
-    var spoken=humanizeSpeechText(text)
-      .replace(/\bhaha(ha)*\b/gi,"[laughs]")
-      .replace(/…/g,"...");
-    spoken=(tagByMood[String(mood||"neutral").toLowerCase()]||"")+spoken;
-    var response=await fetch("https://api.elevenlabs.io/v1/text-to-speech/"+encodeURIComponent(voice)+"?output_format=mp3_44100_128",{
-      method:"POST",
-      headers:{"Content-Type":"application/json","xi-api-key":key},
-      body:JSON.stringify({
-        text:spoken,
-        model_id:"eleven_v3",
-        language_code:"pt",
-        voice_settings:{stability:0.35,similarity_boost:0.8,style:0.6,use_speaker_boost:true,speed:speedForMood(mood)}
-      })
-    });
-    if(!response.ok)throw new Error("ElevenLabs HTTP "+response.status);
-    return URL.createObjectURL(await response.blob());
-  }
   async function createDoraAudio(text,token,mood){
-    // 1) voz premium ElevenLabs, se ele configurou chave+voz
-    try{ return await createElevenAudio(text,token,mood); }
-    catch(e){ if(token!==window.__criaJarvisSpeakToken)throw e; }
-    // 2) Qwen3-TTS expressiva em portugues (mesma conta tts.ai)
-    try{ return await createTtsAiAudio(text,token,mood,"qwen3-tts","serena_pt","pt"); }
-    catch(e){ if(token!==window.__criaJarvisSpeakToken)throw e; }
-    // 3) reserva: Kokoro Dora
+    // Só a Dora brasileira (pf_dora, pt-br). Nada de outra voz/idioma.
     return createTtsAiAudio(text,token,mood,"kokoro","pf_dora","pt-br");
   }
   function playDoraUrl(url,token){
@@ -219,7 +183,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     if(!window.speechSynthesis||typeof SpeechSynthesisUtterance==="undefined")throw new Error("sem speechSynthesis");
     var voices=await getAvailableVoices(); if(token!==window.__criaJarvisSpeakToken)return;
     var brazil=voices.filter(function(v){return /^pt[-_]br$/i.test(v.lang||"")||/portugu[eê]s.*brasil/i.test(v.name||"");});
-    var selected=brazil.filter(function(v){return /google/i.test(v.name||"");})[0]||brazil[0]||voices.filter(function(v){return /^pt([-_]|$)/i.test(v.lang||"");})[0]||null;
+    var selected=brazil.filter(function(v){return /google/i.test(v.name||"");})[0]||brazil[0]||null;
     return new Promise(function(resolve,reject){
       if(token!==window.__criaJarvisSpeakToken){resolve();return;}
       var synth=window.speechSynthesis; try{synth.cancel();}catch(e){}
