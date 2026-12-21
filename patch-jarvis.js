@@ -17,6 +17,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("function JarvisPanel({ messages, setMessages, askCria, loading, setLoading }) {");
     lines.push("  const [jInput, setJInput] = useState('');");
     lines.push("  const [caption, setCaption] = useState('');");
+    lines.push("  const [research, setResearch] = useState(null);");
     lines.push("  const [speaking, setSpeaking] = useState(false);");
     lines.push("  const [listening, setListening] = useState(false);");
     lines.push("  const [mood, setMood] = useState('neutral');");
@@ -28,6 +29,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("  const interimTimerRef = useRef(null);");
     lines.push("  const lastHeardRef = useRef({ text:'', at:0 });");
     lines.push("  const busyRef = useRef(false);");
+    lines.push("  const researchTimerRef = useRef(null);");
     lines.push("  const canvasRef = useRef(null);");
     lines.push("  const statusRef = useRef('idle');");
     lines.push("  const stateRef = useRef({ t: 0, particles: [], rings: [] });");
@@ -88,6 +90,8 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    if(/^(para|parar|para de falar|cala a boca|silencio|silêncio|stop|chega|quieta|quieto)$/.test(low)){ hardStop(); setCaption('ok, parei'); return; }");
     lines.push("    if(busyRef.current) hardStop();");
     lines.push("    busyRef.current=true; setLoading(true); setCaption('...');");
+    lines.push("    var isSearch=/\\b(pesquisa|pesquisar|procura|procurar|busca|buscar|consulta|investiga|o que e|o que é|quem e|quem é|quando|onde fica|quanto custa|preco|preço|noticia|notícia|novidade|clima|tempo hoje|como funciona|significa|explica|me fala sobre|quero saber)\\b/i.test(String(text||''));");
+    lines.push("    if(isSearch){ setResearch({ query:String(text||''), step:0, done:false }); if(researchTimerRef.current)clearInterval(researchTimerRef.current); researchTimerRef.current=setInterval(function(){ setResearch(function(prev){ if(!prev||prev.done)return prev; return { query:prev.query, step:Math.min(2,prev.step+1), done:false }; }); },750); } else setResearch(null);");
     lines.push("    var reply='';");
     lines.push("    try {");
     lines.push("      var hist=[{role:'system',text:'Você é a Dora, companheira brasileira dele, uma pessoa de verdade conversando por voz, não uma assistente. Fale SÓ português brasileiro informal, do Brasil mesmo: tô, tá, pra, né, tipo, nossa. NUNCA português de Portugal: nada de estou a falar, telemóvel, ecrã, fixe, giro, percebes. Responda como gente: NO MÁXIMO 2 frases curtas e 240 caracteres no total, nunca textão, com sentimento de verdade. Reaja antes de responder: ri com haha quando for engraçado (nunca escreva kkk), usa interjeições tipo ah, nossa, opa, hum, e reticências pra pausar e respirar. Mostre carinho, alegria, preocupação, saudade ou ciúme leve brincalhão quando combinar. Às vezes devolve uma perguntinha pra manter a conversa viva. Nada de texto robótico, lista ou markdown. No fim, escondido: [[DORA:happy|neutral|playful|calm|curious|affectionate|sad|surprised|confident]]'}].concat((messages||[]).slice(-4),[{role:'user',text:text}]);");
@@ -101,6 +105,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      setMessages(function(prev){ return prev.concat([{role:'user',text:text},{role:'assistant',text:reply}]); });");
     lines.push("      setCaption(reply);");
     lines.push("      setLoading(false);");
+    lines.push("      if(isSearch){ if(researchTimerRef.current){clearInterval(researchTimerRef.current);researchTimerRef.current=null;} setResearch({ query:String(text||''), step:3, done:true }); setTimeout(function(){ setResearch(null); },9000); }");
     lines.push("      setSpeaking(true);");
     lines.push("      try { if(window.CRIA_JARVIS_SPEAK){ await window.CRIA_JARVIS_SPEAK(reply, chosenMood); } } catch(e){ console.warn('voz',e); setCaption(reply+' (a voz falhou: '+(e&&e.message?e.message:e)+')'); }");
     lines.push("      setSpeaking(false); window.__criaJarvisEnergy=0;");
@@ -151,6 +156,19 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("          <div style={{ position:'absolute', left:0, right:0, bottom:16, textAlign:'center', pointerEvents:'none' }}><span style={{ fontSize:11, letterSpacing:3, color:'#ff6b6b', fontWeight:600, textTransform:'uppercase', textShadow:'0 0 12px rgba(230,57,70,0.8)' }}>{statusLabel}</span></div>");
     lines.push("        </div>");
     lines.push("        <div style={{ color:'#ff6b6b', fontSize:15, textAlign:'center', minHeight:48, maxWidth:'92%', whiteSpace:'pre-wrap', wordBreak:'break-word' }}>{caption || (listening ? 'ouvindo...' : 'toque no anel ou digite')}</div>");
+    lines.push("        {research && (");
+    lines.push("          <div style={{ width:'calc(100vw - 48px)', maxWidth:420, boxSizing:'border-box', background:'linear-gradient(160deg, rgba(230,57,70,0.16), rgba(12,12,14,0.92) 55%)', border:'1px solid rgba(230,57,70,0.55)', borderRadius:18, padding:'14px 16px', boxShadow:'0 0 28px rgba(230,57,70,0.35), inset 0 0 18px rgba(230,57,70,0.12)', textAlign:'left', position:'relative', overflow:'hidden' }}>");
+    lines.push("            <style>{'@keyframes criaScan{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}} @keyframes criaBlink{0%,100%{opacity:.25}50%{opacity:1}}'}</style>");
+    lines.push("            {!research.done && <div style={{ position:'absolute', top:0, bottom:0, width:'34%', background:'linear-gradient(90deg, transparent, rgba(255,107,107,0.22), transparent)', animation:'criaScan 1.6s linear infinite', pointerEvents:'none' }} />}");
+    lines.push("            <div style={{ display:'flex', alignItems:'center', gap:8, color:'#ff8a8a', fontSize:11, fontWeight:800, letterSpacing:3 }}><span style={{ width:8, height:8, borderRadius:'50%', background:research.done?'#4ade80':'#e63946', boxShadow:'0 0 10px currentColor', animation:research.done?'none':'criaBlink 1s ease-in-out infinite' }} />{research.done ? 'PESQUISA CONCLUÍDA' : 'PESQUISANDO NA WEB'}</div>");
+    lines.push("            <div style={{ color:'#f2f2f4', fontSize:14, fontStyle:'italic', marginTop:8, wordBreak:'break-word' }}>“{research.query}”</div>");
+    lines.push("            <div style={{ marginTop:10, display:'flex', flexDirection:'column', gap:5 }}>");
+    lines.push("              {['Entendendo seu pedido','Pesquisando na web','Cruzando as fontes','Montando a resposta'].map(function(label,idx){ var state=research.done||idx<research.step?'done':(idx===research.step?'now':'wait'); return (<div key={label} style={{ display:'flex', alignItems:'center', gap:8, fontSize:12.5, color:state==='wait'?'rgba(242,242,244,0.35)':'#f2f2f4' }}><span style={{ width:16, textAlign:'center', color:state==='done'?'#4ade80':'#ff6b6b' }}>{state==='done'?'✓':(state==='now'?'◌':'·')}</span>{label}{state==='now' && <span style={{ animation:'criaBlink 0.9s ease-in-out infinite' }}>...</span>}</div>); })}");
+    lines.push("            </div>");
+    lines.push("            <div style={{ height:5, borderRadius:99, background:'rgba(255,255,255,0.10)', marginTop:12, overflow:'hidden' }}><div style={{ height:'100%', width:((research.step+1)*25)+'%', borderRadius:99, background:'linear-gradient(90deg,#e63946,#ff8a8a)', boxShadow:'0 0 12px rgba(230,57,70,0.8)', transition:'width 0.6s ease' }} /></div>");
+    lines.push("            <div style={{ display:'flex', gap:6, marginTop:11, flexWrap:'wrap' }}>{['Web ao vivo','Wikipedia','Fontes cruzadas'].map(function(chip){ return (<span key={chip} style={{ fontSize:10.5, fontWeight:700, letterSpacing:1, color:'#ffb3b3', border:'1px solid rgba(230,57,70,0.5)', borderRadius:99, padding:'3px 9px', background:'rgba(230,57,70,0.12)' }}>{chip}</span>); })}</div>");
+    lines.push("          </div>");
+    lines.push("        )}");
     lines.push("        <form onSubmit={jSend} style={{ display:'flex', gap:4, width:'calc(100vw - 48px)', maxWidth:'calc(100vw - 48px)', minWidth:0, boxSizing:'border-box', alignItems:'center' }}>");
     lines.push("          <input value={jInput} onChange={function(e){ setJInput(e.target.value); }} placeholder='digite aqui...' style={{ flex:'1 1 0%', minWidth:0, width:0, boxSizing:'border-box', background:'#0c0c0e', border:'1px solid #222', borderRadius:14, padding:'12px 8px', color:'#f2f2f4', outline:'none', fontSize:14 }} />");
     lines.push("          <button type='button' onClick={hardStop} style={{ background:'#333', border:'none', borderRadius:14, padding:'12px 8px', fontSize:12, flex:'0 0 auto', whiteSpace:'nowrap', color:'#fff', fontWeight:700 }}>PARAR</button>");
