@@ -25,7 +25,7 @@ window.CRIA_SPEAK = window.CRIA_SPEAK || async function(text) {
       var res = await fetch(freeUrl.replace(/\/$/, '') + '/synthesize', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: t.slice(0, 1200), language: 'pt' })
+        body: JSON.stringify({ text: t.slice(0, 1200), language: 'pt-br' })
       });
       if (res.ok) {
         var blob = await res.blob();
