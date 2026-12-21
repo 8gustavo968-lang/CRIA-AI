@@ -1,11 +1,11 @@
-/* CRIA JARVIS VOICE V8
-   Kokoro pf_dora + multi-key + safe text normalize + Google fallback
+/* CRIA JARVIS VOICE V9
+   Kokoro pf_dora + multi-key + lip-sync energy analyser + Google fallback
 */
 window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   try {
     if (typeof html !== "string" || html.indexOf("function JarvisPanel") < 0) return html;
-    if (html.indexOf("CRIA_JARVIS_DORA_V8") < 0) {
-      var helper = String.raw`/* CRIA_JARVIS_DORA_V8 */
+    if (html.indexOf("CRIA_JARVIS_DORA_V9") < 0) {
+      var helper = String.raw`/* CRIA_JARVIS_DORA_V9 */
 (function(){
   function safeGet(k, fallback){try{var v=localStorage.getItem(k);return v===null?(fallback||""):v;}catch(e){return fallback||"";}}
   function safeSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
@@ -107,7 +107,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       language:"pt",
       text:text,
       format:"mp3",
-      speed:1.0,
+      speed:1.05,
       instructions:"Voz feminina brasileira jovem, natural e humanizada. Fale rapido o suficiente para conversa, com tom caloroso e pausas curtas. Sem robotismo."
     });
     var response=null;
@@ -142,9 +142,9 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     if(job.result_url)return job.result_url;
     if(!job.uuid)throw new Error(job.detail||job.error||"TTS sem uuid");
     var result=null;
-    for(var i=0;i<40;i++){
+    for(var i=0;i<50;i++){
       if(token!==window.__criaJarvisSpeakToken)throw new Error("Fala cancelada.");
-      await new Promise(function(resolve){setTimeout(resolve,800);});
+      await new Promise(function(resolve){setTimeout(resolve,500);});
       var poll=await fetch("https://api.tts.ai/v1/speech/results/?uuid="+encodeURIComponent(job.uuid));
       if(!poll.ok)throw new Error("poll HTTP "+poll.status);
       result=await poll.json();
@@ -161,16 +161,32 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       if(token!==window.__criaJarvisSpeakToken){if(url.indexOf("blob:")===0)URL.revokeObjectURL(url);resolve();return;}
       var audio=window.__criaJarvisAudioEl||new Audio();
       window.__criaJarvisAudioEl=audio;
-      try{audio.pause();audio.currentTime=0;audio.setAttribute("playsinline","true");}catch(e){}
+      try{audio.pause();audio.currentTime=0;audio.setAttribute("playsinline","true");audio.crossOrigin="anonymous";}catch(e){}
       window.__criaJarvisDoraAudio=audio;
       var finished=false;
+      var rafEnergy=0;
+      function stopEnergy(){ if(rafEnergy) cancelAnimationFrame(rafEnergy); rafEnergy=0; window.__criaJarvisEnergy=0; }
+      function tickEnergy(){
+        try{
+          if(window.__criaJarvisAnalyser){
+            var data=new Uint8Array(window.__criaJarvisAnalyser.frequencyBinCount);
+            window.__criaJarvisAnalyser.getByteFrequencyData(data);
+            var sum=0,n=Math.min(data.length,64);
+            for(var i=0;i<n;i++) sum+=data[i];
+            window.__criaJarvisEnergy=Math.min(1, (sum/(n*255))*2.2);
+          } else {
+            window.__criaJarvisEnergy=0.18+0.22*Math.abs(Math.sin(Date.now()/90));
+          }
+        }catch(e){ window.__criaJarvisEnergy=0.2; }
+        rafEnergy=requestAnimationFrame(tickEnergy);
+      }
       function finish(error){
         if(finished)return;
         finished=true;
+        stopEnergy();
         audio.onended=null;audio.onerror=null;audio.onpause=null;
         if(url.indexOf("blob:")===0){try{URL.revokeObjectURL(url);}catch(e){}}
         if(window.__criaJarvisDoraAudio===audio)window.__criaJarvisDoraAudio=null;
-        window.__criaJarvisEnergy=0;
         if(error)reject(error);else resolve();
       }
       audio.preload="auto";
@@ -180,6 +196,23 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       audio.onerror=function(){finish(new Error("Falha ao tocar audio Dora"));};
       audio.onpause=function(){if(token!==window.__criaJarvisSpeakToken)finish();};
       try{audio.load();}catch(e){}
+      try{
+        if(!window.__criaJarvisAudioCtx){
+          var AC=window.AudioContext||window.webkitAudioContext;
+          if(AC) window.__criaJarvisAudioCtx=new AC();
+        }
+        if(window.__criaJarvisAudioCtx && !window.__criaJarvisMediaSource){
+          try{
+            window.__criaJarvisMediaSource=window.__criaJarvisAudioCtx.createMediaElementSource(audio);
+            window.__criaJarvisAnalyser=window.__criaJarvisAudioCtx.createAnalyser();
+            window.__criaJarvisAnalyser.fftSize=256;
+            window.__criaJarvisMediaSource.connect(window.__criaJarvisAnalyser);
+            window.__criaJarvisAnalyser.connect(window.__criaJarvisAudioCtx.destination);
+          }catch(ae){ console.warn('analyser',ae); }
+        }
+        if(window.__criaJarvisAudioCtx && window.__criaJarvisAudioCtx.state==='suspended') window.__criaJarvisAudioCtx.resume();
+      }catch(e){}
+      tickEnergy();
       try{
         var started=audio.play();
         if(started&&typeof started.catch==="function")started.catch(function(error){finish(error||new Error("play bloqueado"));});
@@ -236,6 +269,8 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
         else if(error)reject(error);else resolve();
       }
       var watchdog=setTimeout(function(){finish(new Error("timeout voz"));try{synth.cancel();}catch(e){}},25000);
+      utterance.onstart=function(){window.__criaJarvisEnergy=0.25;};
+      utterance.onboundary=function(){window.__criaJarvisEnergy=0.2+Math.random()*0.45;};
       utterance.onend=function(){finish();};
       utterance.onerror=function(ev){finish(new Error(ev&&ev.error?ev.error:"erro voz"));};
       try{synth.resume();synth.speak(utterance);}catch(error){finish(error);}
@@ -270,7 +305,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       html = html.replace("function JarvisPanel", helper + "\nfunction JarvisPanel");
     }
   } catch(e) {
-    console.warn("CRIA_PATCH_JARVIS_VOICE_V8",e);
+    console.warn("CRIA_PATCH_JARVIS_VOICE_V9",e);
   }
   return html;
 };
