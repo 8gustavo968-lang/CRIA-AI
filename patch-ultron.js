@@ -33,15 +33,15 @@ window.CRIA_PATCH_ULTRON = function (html) {
     // 2) Anéis e partículas proporcionais ao novo tamanho.
     html = html.replace(
       "st.rings.push({ r: 38 + j*18,",
-      "st.rings.push({ r: size * (0.20 + j * 0.07),"
+      "st.rings.push({ r: size * (0.18 + j * 0.065),"
     );
     html = html.replace(
       "st.particles.push({ a: Math.random()*Math.PI*2, r: 50+Math.random()*70,",
-      "st.particles.push({ a: Math.random()*Math.PI*2, r: size*(0.24+Math.random()*0.30),"
+      "st.particles.push({ a: Math.random()*Math.PI*2, r: size*(0.22+Math.random()*0.22),"
     );
     html = html.replace(
       "pt.r=50+Math.random()*75;",
-      "pt.r=size*(0.24+Math.random()*0.30);"
+      "pt.r=size*(0.22+Math.random()*0.22);"
     );
 
     // 3) Brilho de fundo e núcleo proporcionais.

@@ -92,9 +92,9 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      try{ reply=await askCria(hist,{voice:false,image:null}); }catch(e){ reply='Pode repetir?'; }");
     lines.push("      reply=String(reply||'').replace(/\\|\\|\\|/g,' ').replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu,'').replace(/\\s{2,}/g,' ').trim()||'pode repetir?';");
     lines.push("      reply=cleanJarvisDisplay(reply);");
-    lines.push("      var moodMatch=reply.match(/\\[\\[DORA:(neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\\]\\]/i);");
+    lines.push("      var moodMatch=reply.match(/\\[\\[DORA:\\s*(neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\\]\\]/i);");
     lines.push("      var chosenMood=moodMatch?moodMatch[1].toLowerCase():'neutral';");
-    lines.push("      reply=reply.replace(/\\s*\\[\\[DORA:(?:neutral|happy|affectionate|sad|curious|surprised|confident|playful|calm)\\]\\]/g,'').trim();");
+    lines.push("      reply=reply.replace(/\\s*\\[\\[[^\\]]*\\]\\]/g,'').replace(/\\s{2,}/g,' ').trim();");
     lines.push("      setMood(chosenMood);");
     lines.push("      setMessages(function(prev){ return prev.concat([{role:'user',text:text},{role:'assistant',text:reply}]); });");
     lines.push("      setCaption(reply.slice(0,400));");
