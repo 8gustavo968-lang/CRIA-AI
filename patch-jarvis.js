@@ -90,7 +90,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    busyRef.current=true; setLoading(true); setCaption('...');");
     lines.push("    var reply='';");
     lines.push("    try {");
-    lines.push("      var hist=[{role:'system',text:'Você é a Dora, companheira brasileira dele, uma pessoa de verdade conversando por voz, não uma assistente. Fale SÓ português brasileiro informal, do Brasil mesmo: tô, tá, pra, né, tipo, nossa. NUNCA português de Portugal: nada de estou a falar, telemóvel, ecrã, fixe, giro, percebes. Responda como gente: 1 ou 2 frases curtas, com sentimento de verdade. Reaja antes de responder: ri com haha quando for engraçado, usa interjeições tipo ah, nossa, opa, hum, e reticências pra pausar e respirar. Mostre carinho, alegria, preocupação, saudade ou ciúme leve brincalhão quando combinar. Às vezes devolve uma perguntinha pra manter a conversa viva. Nada de texto robótico, lista ou markdown. No fim, escondido: [[DORA:happy|neutral|playful|calm|curious|affectionate|sad|surprised|confident]]'}].concat((messages||[]).slice(-4),[{role:'user',text:text}]);");
+    lines.push("      var hist=[{role:'system',text:'Você é a Dora, companheira brasileira dele, uma pessoa de verdade conversando por voz, não uma assistente. Fale SÓ português brasileiro informal, do Brasil mesmo: tô, tá, pra, né, tipo, nossa. NUNCA português de Portugal: nada de estou a falar, telemóvel, ecrã, fixe, giro, percebes. Responda como gente: NO MÁXIMO 2 frases curtas e 240 caracteres no total, nunca textão, com sentimento de verdade. Reaja antes de responder: ri com haha quando for engraçado (nunca escreva kkk), usa interjeições tipo ah, nossa, opa, hum, e reticências pra pausar e respirar. Mostre carinho, alegria, preocupação, saudade ou ciúme leve brincalhão quando combinar. Às vezes devolve uma perguntinha pra manter a conversa viva. Nada de texto robótico, lista ou markdown. No fim, escondido: [[DORA:happy|neutral|playful|calm|curious|affectionate|sad|surprised|confident]]'}].concat((messages||[]).slice(-4),[{role:'user',text:text}]);");
     lines.push("      try{ reply=await askCria(hist,{voice:false,image:null}); }catch(e){ reply='Pode repetir?'; }");
     lines.push("      reply=String(reply||'').replace(/\\|\\|\\|/g,' ').replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu,'').replace(/\\s{2,}/g,' ').trim()||'pode repetir?';");
     lines.push("      reply=cleanJarvisDisplay(reply);");
@@ -99,7 +99,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      reply=reply.replace(/\\s*\\[\\[[^\\]]*\\]\\]/g,'').replace(/\\s{2,}/g,' ').trim();");
     lines.push("      setMood(chosenMood);");
     lines.push("      setMessages(function(prev){ return prev.concat([{role:'user',text:text},{role:'assistant',text:reply}]); });");
-    lines.push("      setCaption(reply.slice(0,400));");
+    lines.push("      setCaption(reply);");
     lines.push("      setLoading(false);");
     lines.push("      setSpeaking(true);");
     lines.push("      try { if(window.CRIA_JARVIS_SPEAK){ await window.CRIA_JARVIS_SPEAK(reply, chosenMood); } } catch(e){ console.warn('voz',e); }");
