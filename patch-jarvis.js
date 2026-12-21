@@ -90,7 +90,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    busyRef.current=true; setLoading(true); setCaption('...');");
     lines.push("    var reply='';");
     lines.push("    try {");
-    lines.push("      var hist=[{role:'system',text:'Você é Dora. pt-BR informal e direta. Resposta CURTÍSSIMA: 1 frase curta. Espaços normais. No fim: [[DORA:happy|neutral|playful|calm|curious]]'}].concat((messages||[]).slice(-4),[{role:'user',text:text}]);");
+    lines.push("      var hist=[{role:'system',text:'Você é a Dora, companheira brasileira dele, uma pessoa de verdade conversando por voz, não uma assistente. Fale SÓ português brasileiro informal, do Brasil mesmo: tô, tá, pra, né, tipo, nossa. NUNCA português de Portugal: nada de estou a falar, telemóvel, ecrã, fixe, giro, percebes. Responda como gente: 1 ou 2 frases curtas, com sentimento de verdade. Reaja antes de responder: ri com haha quando for engraçado, usa interjeições tipo ah, nossa, opa, hum, e reticências pra pausar e respirar. Mostre carinho, alegria, preocupação, saudade ou ciúme leve brincalhão quando combinar. Às vezes devolve uma perguntinha pra manter a conversa viva. Nada de texto robótico, lista ou markdown. No fim, escondido: [[DORA:happy|neutral|playful|calm|curious|affectionate|sad|surprised|confident]]'}].concat((messages||[]).slice(-4),[{role:'user',text:text}]);");
     lines.push("      try{ reply=await askCria(hist,{voice:false,image:null}); }catch(e){ reply='Pode repetir?'; }");
     lines.push("      reply=String(reply||'').replace(/\\|\\|\\|/g,' ').replace(/[\\u{1F000}-\\u{1FAFF}\\u{2600}-\\u{27BF}\\u{FE0F}]/gu,'').replace(/\\s{2,}/g,' ').trim()||'pode repetir?';");
     lines.push("      reply=cleanJarvisDisplay(reply);");

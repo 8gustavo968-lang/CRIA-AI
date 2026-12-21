@@ -43,7 +43,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
   window.CRIA_JARVIS_TTS_STATUS=function(){ try{return JSON.parse(safeGet("cria_jarvis_tts_status","null"))||window.__criaDoraTtsStatus||null;}catch(e){return window.__criaDoraTtsStatus||null;} };
   function doraStyleForMood(mood){
     var m=String(mood||"neutral").toLowerCase();
-    var base="Voz feminina brasileira jovem, tom levemente agudo e doce, bem humana. Nunca soe monotona nem robotica. Varie ritmo e entonacao: enfatize palavras importantes, use micro-pausas naturais, respire entre frases. Consoantes suaves, sorriso na voz, como conversa real no WhatsApp.";
+    var base="Voz feminina brasileira jovem, sotaque do Brasil, nunca português de Portugal, tom levemente agudo e doce, bem humana. Nunca soe monotona nem robotica. Varie ritmo e entonacao: enfatize palavras importantes, use micro-pausas naturais, respire entre frases. Consoantes suaves, sorriso na voz, como conversa real no WhatsApp.";
     var by={
       happy: base+" Humor alegre e animado, energia leve, sorriso perceptivel.",
       playful: base+" Tom brincalhao, provocacao leve, risada contida na voz.",
@@ -61,9 +61,28 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     var t=String(text||"").trim();
     if(!t) return t;
     t=t.replace(/\s*\|\|\|\s*/g,". ");
+    // português de Portugal -> brasileiro, pra não misturar o sotaque
+    t=t.replace(/\bestou a (\w+)r\b/gi,"tô $1ndo").replace(/\btelemóvel\b/gi,"celular")
+       .replace(/\becrã\b/gi,"tela").replace(/\bfixe\b/gi,"legal")
+       .replace(/\bpercebes\b/gi,"entende").replace(/\bgiro\b/gi,"legal")
+       .replace(/\bestás\b/gi,"tá").replace(/\btu\b/gi,"você").replace(/\bcontigo\b/gi,"com você");
+    // risada escrita vira risada falável; reticências viram pausa de respiração
+    t=t.replace(/\bk{2,}\b/gi,"haha").replace(/\brsrs+\b/gi,"haha");
+    t=t.replace(/\.\.\./g,"…");
     t=t.replace(/([^.!?…])\s*$/,"$1.");
     t=t.replace(/\s{2,}/g," ").trim();
     return t;
+  }
+  function splitSentences(text){
+    var raw=String(text||"").trim(); if(!raw) return [];
+    var parts=raw.match(/[^.!?…]+[.!?…]+["')\]]*|[^.!?…]+$/g)||[raw];
+    return parts.map(function(x){return x.trim();}).filter(Boolean);
+  }
+  function speedForMood(mood){
+    var m=String(mood||"neutral").toLowerCase();
+    if(m==="calm"||m==="sad"||m==="affectionate") return 0.93;
+    if(m==="happy"||m==="playful"||m==="surprised") return 1.0;
+    return 0.96;
   }
   async function createDoraAudio(text,token,mood){
     var styled=humanizeSpeechText(text);
@@ -73,7 +92,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       language:"pt-br",
       text:styled,
       format:"mp3",
-      speed:0.98,
+      speed:speedForMood(mood),
       instructions:doraStyleForMood(mood)
     });
     var response=null; var attempts=window.CRIA_TTS_KEYS?window.CRIA_TTS_KEYS().length+1:1;
@@ -133,8 +152,18 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
     });
   }
   async function speakDora(text,token,mood){
-    var parts=splitText(text,480); if(!parts.length)return;
-    for(var i=0;i<parts.length;i++){ if(token!==window.__criaJarvisSpeakToken)return; var url=await createDoraAudio(parts[i],token,mood); await playDoraUrl(url,token); }
+    var parts=splitSentences(text); if(!parts.length)return;
+    var nextUrl=createDoraAudio(parts[0],token,mood);
+    for(var i=0;i<parts.length;i++){
+      if(token!==window.__criaJarvisSpeakToken)return;
+      var url=await nextUrl;
+      if(i+1<parts.length) nextUrl=createDoraAudio(parts[i+1],token,mood);
+      await playDoraUrl(url,token);
+      // pausa curta pra respirar entre frases, como gente falando
+      if(i+1<parts.length && token===window.__criaJarvisSpeakToken){
+        await new Promise(function(resolve){setTimeout(resolve,260+Math.random()*220);});
+      }
+    }
   }
   function getAvailableVoices(){
     return new Promise(function(resolve){
@@ -155,7 +184,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
       if(token!==window.__criaJarvisSpeakToken){resolve();return;}
       var synth=window.speechSynthesis; try{synth.cancel();}catch(e){}
       var utterance=new SpeechSynthesisUtterance(text.slice(0,5000));
-      utterance.lang="pt-BR"; utterance.rate=1.0; utterance.pitch=1.22; utterance.volume=1;
+      utterance.lang="pt-BR"; utterance.rate=0.98; utterance.pitch=1.05; utterance.volume=1;
       if(selected)utterance.voice=selected;
       var finished=false;
       function finish(error){ if(finished)return; finished=true; clearTimeout(watchdog); window.__criaJarvisEnergy=0; if(token!==window.__criaJarvisSpeakToken)resolve(); else if(error)reject(error); else resolve(); }
