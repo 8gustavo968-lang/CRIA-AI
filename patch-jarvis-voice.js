@@ -146,7 +146,7 @@ window.CRIA_PATCH_JARVIS_VOICE = function(html) {
         if(window.__criaJarvisDoraAudio===audio)window.__criaJarvisDoraAudio=null;
         if(error)reject(error);else resolve();
       }
-      audio.preload="auto"; audio.src=url; audio.volume=0.95;
+      audio.preload="auto"; audio.muted=false; audio.volume=0.95; audio.playbackRate=1; audio.src=url;
       audio.onended=function(){finish();};
       audio.onerror=function(){finish(new Error("Falha ao tocar audio"));};
       audio.onpause=function(){if(token!==window.__criaJarvisSpeakToken)finish();};

@@ -80,7 +80,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("    draw();");
     lines.push("    return function(){ cancelAnimationFrame(raf); };");
     lines.push("  }, []);");
-    lines.push("  function unlockJarvisAudio(){ try{if(window.speechSynthesis&&window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(e){} try{ var a=window.__criaJarvisAudioEl||new Audio(); window.__criaJarvisAudioEl=a; a.setAttribute('playsinline','true'); window.__criaJarvisAudioUnlocked=true; }catch(e){} }");
+    lines.push("  function unlockJarvisAudio(){ try{if(window.speechSynthesis&&window.speechSynthesis.paused)window.speechSynthesis.resume();}catch(e){} try{ var a=window.__criaJarvisAudioEl||new Audio(); window.__criaJarvisAudioEl=a; a.setAttribute('playsinline','true'); if(!window.__criaJarvisAudioUnlocked){ a.muted=true; a.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; var pr=a.play(); var done=function(){ try{a.pause();a.removeAttribute('src');a.load();}catch(e){} a.muted=false; window.__criaJarvisAudioUnlocked=true; }; if(pr&&pr.then)pr.then(done).catch(function(){a.muted=false;}); else done(); } }catch(e){} }");
     lines.push("  function hardStop(){ try{if(window.CRIA_JARVIS_STOP)window.CRIA_JARVIS_STOP();}catch(e){} try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(e){} window.__criaJarvisEnergy=0; setSpeaking(false); setLoading(false); busyRef.current=false; }");
     lines.push("  async function jReply(text){");
     lines.push("    if(!text) return;");
@@ -102,7 +102,7 @@ window.CRIA_PATCH_JARVIS = function(html) {
     lines.push("      setCaption(reply);");
     lines.push("      setLoading(false);");
     lines.push("      setSpeaking(true);");
-    lines.push("      try { if(window.CRIA_JARVIS_SPEAK){ await window.CRIA_JARVIS_SPEAK(reply, chosenMood); } } catch(e){ console.warn('voz',e); }");
+    lines.push("      try { if(window.CRIA_JARVIS_SPEAK){ await window.CRIA_JARVIS_SPEAK(reply, chosenMood); } } catch(e){ console.warn('voz',e); setCaption(reply+' (a voz falhou: '+(e&&e.message?e.message:e)+')'); }");
     lines.push("      setSpeaking(false); window.__criaJarvisEnergy=0;");
     lines.push("    } finally { setLoading(false); busyRef.current=false; }");
     lines.push("  }");
